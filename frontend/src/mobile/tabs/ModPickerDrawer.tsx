@@ -6,7 +6,7 @@ import {
 } from './shared';
 import './tabs.css';
 
-type ModFilterScope = 'all' | 'included' | 'excluded';
+type ModFilterScope = 'all' | 'owned' | 'included' | 'excluded';
 
 export interface ModPickerDrawerProps {
   open: boolean;
@@ -16,14 +16,17 @@ export interface ModPickerDrawerProps {
   loadingMods: boolean;
   includedModIds: readonly string[];
   excludedModIds: readonly string[];
+  ownedModIds: readonly string[];
   onToggleIncludeMod: (modId: string) => void;
   onToggleExcludeMod: (modId: string) => void;
+  onToggleOwnedMod: (modId: string) => void;
   onClose: () => void;
 }
 
 interface CategoryGroup {
   readonly category: string;
   readonly mods: readonly ModInfo[];
+  readonly ownedInGroup: number;
   readonly includedInGroup: number;
   readonly excludedInGroup: number;
 }
@@ -54,8 +57,10 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
   loadingMods,
   includedModIds,
   excludedModIds,
+  ownedModIds,
   onToggleIncludeMod,
   onToggleExcludeMod,
+  onToggleOwnedMod,
   onClose,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -99,6 +104,15 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
 
   const includedSet = useMemo(() => new Set(includedModIds), [includedModIds]);
   const excludedSet = useMemo(() => new Set(excludedModIds), [excludedModIds]);
+  const ownedSet = useMemo(() => new Set(ownedModIds), [ownedModIds]);
+
+  const ownedInWeaponCount = useMemo(() => {
+    let count = 0;
+    for (const m of availableMods) {
+      if (ownedSet.has(m.id)) count += 1;
+    }
+    return count;
+  }, [availableMods, ownedSet]);
 
   const modNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -113,6 +127,7 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
     const byCat = new Map<string, ModInfo[]>();
 
     for (const mod of availableMods) {
+      if (scope === 'owned' && !ownedSet.has(mod.id)) continue;
       if (scope === 'included' && !includedSet.has(mod.id)) continue;
       if (scope === 'excluded' && !excludedSet.has(mod.id)) continue;
 
@@ -129,29 +144,31 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
 
     const result: CategoryGroup[] = [];
     for (const [category, mods] of byCat.entries()) {
+      let ownedInGroup = 0;
       let includedInGroup = 0;
       let excludedInGroup = 0;
       for (const m of mods) {
+        if (ownedSet.has(m.id)) ownedInGroup += 1;
         if (includedSet.has(m.id)) includedInGroup += 1;
         if (excludedSet.has(m.id)) excludedInGroup += 1;
       }
-      result.push({ category, mods, includedInGroup, excludedInGroup });
+      result.push({ category, mods, ownedInGroup, includedInGroup, excludedInGroup });
     }
 
     result.sort((a, b) => {
-      const aActive = a.includedInGroup + a.excludedInGroup;
-      const bActive = b.includedInGroup + b.excludedInGroup;
+      const aActive = a.ownedInGroup + a.includedInGroup + a.excludedInGroup;
+      const bActive = b.ownedInGroup + b.includedInGroup + b.excludedInGroup;
       if ((aActive > 0) !== (bActive > 0)) return bActive - aActive;
       return b.mods.length - a.mods.length;
     });
 
     return result;
-  }, [availableMods, query, scope, includedSet, excludedSet]);
+  }, [availableMods, query, scope, ownedSet, includedSet, excludedSet]);
 
   const defaultExpandedCats = useMemo(() => {
     const initial = new Set<string>();
     for (const g of groups) {
-      if (g.includedInGroup > 0 || g.excludedInGroup > 0) {
+      if (g.ownedInGroup > 0 || g.includedInGroup > 0 || g.excludedInGroup > 0) {
         initial.add(g.category);
       }
     }
@@ -276,30 +293,43 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
             type="button"
             role="tab"
             aria-selected={scope === 'all'}
-            className={`mtab-seg-btn${scope === 'all' ? ' is-active' : ''}`}
+            className={`mtab-seg-btn mtab-seg-btn-compact${scope === 'all' ? ' is-active' : ''}`}
             onClick={() => setScope('all')}
           >
-            全部 ({availableMods.length})
+            全部 {availableMods.length}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={scope === 'owned'}
+            className={`mtab-seg-btn mtab-seg-btn-compact${scope === 'owned' ? ' is-active' : ''}`}
+            onClick={() => setScope('owned')}
+          >
+            已有 {ownedInWeaponCount}
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={scope === 'included'}
-            className={`mtab-seg-btn${scope === 'included' ? ' is-active-green' : ''}`}
+            className={`mtab-seg-btn mtab-seg-btn-compact${scope === 'included' ? ' is-active-green' : ''}`}
             onClick={() => setScope('included')}
           >
-            已必选 ({includedModIds.length})
+            必选 {includedModIds.length}
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={scope === 'excluded'}
-            className={`mtab-seg-btn${scope === 'excluded' ? ' is-active-red' : ''}`}
+            className={`mtab-seg-btn mtab-seg-btn-compact${scope === 'excluded' ? ' is-active-red' : ''}`}
             onClick={() => setScope('excluded')}
           >
-            已禁用 ({excludedModIds.length})
+            禁用 {excludedModIds.length}
           </button>
         </div>
+
+        <p className="mtab-drawer-tip">
+          点「仓库已有」= 0₽ 且无视商人/跳蚤限制；再点「必选」可强制围绕它配枪。
+        </p>
       </div>
 
       <div ref={bodyRef} className="mtab-drawer-body">
@@ -312,7 +342,9 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
             <p className="mtab-section-sub">
               {availableMods.length === 0
                 ? '当前枪械暂无可选配件。'
-                : '没有符合当前条件的配件。'}
+                : scope === 'owned'
+                  ? '暂未标记本枪可用的「仓库已有」配件，可在「全部」中搜索战局捡到的装备并点「仓库已有」。'
+                  : '没有符合当前条件的配件。'}
             </p>
             {(query || scope !== 'all') && (
               <button
@@ -340,6 +372,11 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
                 >
                   <span className="mtab-accordion-title">{group.category}</span>
                   <span className="mtab-accordion-right">
+                    {group.ownedInGroup > 0 && (
+                      <span className="mtab-badge mtab-badge-gold">
+                        已有 {group.ownedInGroup}
+                      </span>
+                    )}
                     {group.includedInGroup > 0 && (
                       <span className="mtab-badge mtab-badge-green">
                         必选 {group.includedInGroup}
@@ -362,15 +399,22 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
                     {group.mods.map((mod) => {
                       const isIncluded = includedSet.has(mod.id);
                       const isExcluded = excludedSet.has(mod.id);
+                      const isOwned = ownedSet.has(mod.id);
                       const statTag = formatModStatTag(mod);
                       const conflictMsg = getConflictLabel(mod.id);
+
+                      const cardToneClass = isExcluded
+                        ? ' is-excluded'
+                        : isIncluded
+                          ? ' is-included'
+                          : isOwned
+                            ? ' is-owned'
+                            : '';
 
                       return (
                         <article
                           key={mod.id}
-                          className={`mtab-mod-card${
-                            isIncluded ? ' is-included' : isExcluded ? ' is-excluded' : ''
-                          }`}
+                          className={`mtab-mod-card${cardToneClass}`}
                         >
                           <div className="mtab-mod-icon-box">
                             {mod.icon ? (
@@ -397,22 +441,32 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
                             </div>
                           )}
 
-                          <div className="mtab-mod-actions">
+                          <div className="mtab-mod-controls">
+                            <div className="mtab-mod-actions">
+                              <button
+                                type="button"
+                                className={`mtab-mod-act-btn${isIncluded ? ' is-inc' : ''}`}
+                                aria-pressed={isIncluded}
+                                onClick={() => onToggleIncludeMod(mod.id)}
+                              >
+                                {isIncluded ? '✓ 必选' : '必选'}
+                              </button>
+                              <button
+                                type="button"
+                                className={`mtab-mod-act-btn${isExcluded ? ' is-exc' : ''}`}
+                                aria-pressed={isExcluded}
+                                onClick={() => onToggleExcludeMod(mod.id)}
+                              >
+                                {isExcluded ? '✕ 禁用' : '禁用'}
+                              </button>
+                            </div>
                             <button
                               type="button"
-                              className={`mtab-mod-act-btn${isIncluded ? ' is-inc' : ''}`}
-                              aria-pressed={isIncluded}
-                              onClick={() => onToggleIncludeMod(mod.id)}
+                              className={`mtab-mod-act-btn mtab-mod-own-btn${isOwned ? ' is-own' : ''}`}
+                              aria-pressed={isOwned}
+                              onClick={() => onToggleOwnedMod(mod.id)}
                             >
-                              {isIncluded ? '✓ 必选' : '必选'}
-                            </button>
-                            <button
-                              type="button"
-                              className={`mtab-mod-act-btn${isExcluded ? ' is-exc' : ''}`}
-                              aria-pressed={isExcluded}
-                              onClick={() => onToggleExcludeMod(mod.id)}
-                            >
-                              {isExcluded ? '✕ 禁用' : '禁用'}
+                              {isOwned ? '★ 仓库已有 · 0₽' : '仓库已有 (0₽)'}
                             </button>
                           </div>
                         </article>

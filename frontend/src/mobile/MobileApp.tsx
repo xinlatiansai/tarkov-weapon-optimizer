@@ -13,7 +13,9 @@ export const MobileApp: React.FC = () => {
   const opt = useMobileOptimizer();
 
   const filterRuleCount =
-    opt.filter.includedModIds.length + opt.filter.excludedModIds.length;
+    opt.filter.includedModIds.length +
+    opt.filter.excludedModIds.length +
+    opt.ownedCompatibleCount;
 
   const updateBannerVisible =
     !opt.bannerDismissed &&
@@ -56,9 +58,12 @@ export const MobileApp: React.FC = () => {
             lastOptimizeResponse={opt.lastOptimizeResponse}
             activeBuild={opt.activeBuild}
             solveError={opt.solveError}
+            diagnosis={opt.diagnosis}
+            onApplyRelaxation={opt.handleApplyRelaxation}
             onJumpToChecklist={() => opt.setActiveTab('checklist')}
             includedCount={opt.filter.includedModIds.length}
             excludedCount={opt.filter.excludedModIds.length}
+            ownedCompatibleCount={opt.ownedCompatibleCount}
             onOpenFilterTab={() => opt.setActiveTab('filter')}
           />
         )}
@@ -75,7 +80,9 @@ export const MobileApp: React.FC = () => {
             onPatchFilter={opt.handlePatchFilter}
             onToggleIncludeMod={opt.handleToggleIncludeMod}
             onToggleExcludeMod={opt.handleToggleExcludeMod}
+            onToggleOwnedMod={opt.handleToggleOwnedMod}
             onClearModRules={opt.handleClearModRules}
+            onClearCurrentGunOwnedMods={opt.handleClearCurrentGunOwnedMods}
           />
         )}
 

@@ -25,7 +25,9 @@ export const FilterTab: React.FC<FilterTabProps> = ({
   onPatchFilter,
   onToggleIncludeMod,
   onToggleExcludeMod,
+  onToggleOwnedMod,
   onClearModRules,
+  onClearCurrentGunOwnedMods,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const handleCloseDrawer = useCallback(() => setDrawerOpen(false), []);
@@ -38,6 +40,12 @@ export const FilterTab: React.FC<FilterTabProps> = ({
     return map;
   }, [availableMods]);
 
+  const ownedForCurrentGun = useMemo(() => {
+    if (filter.ownedModIds.length === 0 || availableMods.length === 0) return [];
+    const availableIds = new Set(availableMods.map((m) => m.id));
+    return filter.ownedModIds.filter((id) => availableIds.has(id));
+  }, [filter.ownedModIds, availableMods]);
+
   const uniformTraderLevel = useMemo(() => {
     const levels = TRADERS_META.map((t) => filter.traderLevels[t.key] ?? 4);
     const first = levels[0];
@@ -45,6 +53,7 @@ export const FilterTab: React.FC<FilterTabProps> = ({
   }, [filter.traderLevels]);
 
   const hasAnyRule = filter.includedModIds.length > 0 || filter.excludedModIds.length > 0;
+  const hasAnyChip = hasAnyRule || ownedForCurrentGun.length > 0;
 
   const clampPlayerLevel = (next: number) => Math.max(1, Math.min(79, Math.round(next)));
 
@@ -222,35 +231,56 @@ export const FilterTab: React.FC<FilterTabProps> = ({
         </label>
       </section>
 
-      {/* 3. Include / Exclude Mods Entry Card */}
-      <section className="mtab-card" aria-label="必选与禁用配件">
+      {/* 3. Owned / Include / Exclude Mods Entry Card */}
+      <section className="mtab-card" aria-label="仓库已有与必选禁用配件">
         <div className="mtab-card-header">
           <div>
-            <h2 className="mtab-section-title">必选 / 禁用配件</h2>
+            <h2 className="mtab-section-title">仓库已有 / 必选 / 禁用配件</h2>
             <p className="mtab-section-sub">
-              {selectedGun ? `当前枪械：${selectedGun.name}` : '请先在「配枪」页选择武器'}
+              {selectedGun
+                ? `当前枪械：${selectedGun.name}（战局捡到的高级配件可标为「已有」免费装配）`
+                : '请先在「配枪」页选择武器'}
             </p>
           </div>
-          {hasAnyRule && (
-            <button
-              type="button"
-              className="mtab-btn mtab-btn-ghost"
-              onClick={onClearModRules}
-            >
-              一键清空
-            </button>
-          )}
+          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+            {ownedForCurrentGun.length > 0 && (
+              <button
+                type="button"
+                className="mtab-btn mtab-btn-ghost"
+                style={{ padding: '6px 10px', fontSize: 12 }}
+                onClick={onClearCurrentGunOwnedMods}
+              >
+                清已有
+              </button>
+            )}
+            {hasAnyRule && (
+              <button
+                type="button"
+                className="mtab-btn mtab-btn-ghost"
+                style={{ padding: '6px 10px', fontSize: 12 }}
+                onClick={onClearModRules}
+              >
+                清规则
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="mtab-stat-grid">
+        <div className="mtab-stat-grid-3">
           <div className="mtab-stat-box">
-            <span className="mtab-stat-label">已必选配件</span>
+            <span className="mtab-stat-label">本枪已有</span>
+            <span className="mtab-stat-val mtab-stat-val-gold">
+              {ownedForCurrentGun.length} 件
+            </span>
+          </div>
+          <div className="mtab-stat-box">
+            <span className="mtab-stat-label">已必选</span>
             <span className="mtab-stat-val mtab-stat-val-green">
               {filter.includedModIds.length} 件
             </span>
           </div>
           <div className="mtab-stat-box">
-            <span className="mtab-stat-label">已禁用配件</span>
+            <span className="mtab-stat-label">已禁用</span>
             <span
               className={`mtab-stat-val${filter.excludedModIds.length > 0 ? ' mtab-stat-val-red' : ''}`}
             >
@@ -259,8 +289,20 @@ export const FilterTab: React.FC<FilterTabProps> = ({
           </div>
         </div>
 
-        {hasAnyRule && (
-          <div className="mtab-rule-tags" aria-label="已设置的配件规则，点击移除">
+        {hasAnyChip && (
+          <div className="mtab-rule-tags" aria-label="已设置的配件规则与仓库已有配件，点击移除">
+            {ownedForCurrentGun.map((id) => (
+              <button
+                key={`own-${id}`}
+                type="button"
+                className="mtab-rule-chip mtab-rule-chip-own"
+                onClick={() => onToggleOwnedMod(id)}
+                aria-label={`移除仓库已有：${modById.get(id) ?? id}`}
+              >
+                <span>★ 已有 · {modById.get(id) ?? id}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            ))}
             {filter.includedModIds.map((id) => (
               <button
                 key={`inc-${id}`}
@@ -296,7 +338,7 @@ export const FilterTab: React.FC<FilterTabProps> = ({
         >
           {loadingMods
             ? '正在加载配件库...'
-            : `打开配件选择器 (必选 / 禁用)${
+            : `打开配件选择器 (已有 / 必选 / 禁用)${
                 availableMods.length > 0 ? ` · ${availableMods.length} 件` : ''
               }`}
         </button>
@@ -312,8 +354,10 @@ export const FilterTab: React.FC<FilterTabProps> = ({
         loadingMods={loadingMods}
         includedModIds={filter.includedModIds}
         excludedModIds={filter.excludedModIds}
+        ownedModIds={filter.ownedModIds}
         onToggleIncludeMod={onToggleIncludeMod}
         onToggleExcludeMod={onToggleExcludeMod}
+        onToggleOwnedMod={onToggleOwnedMod}
         onClose={handleCloseDrawer}
       />
     </div>

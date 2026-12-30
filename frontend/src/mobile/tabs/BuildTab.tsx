@@ -5,6 +5,7 @@ import { MOBILE_PRESETS } from '../types';
 import type { BuildTabProps } from '../types';
 import {
   formatDurationMs,
+  formatRelaxationAction,
   formatSolveDiagnostic,
   isImeComposingEnter,
 } from './shared';
@@ -282,9 +283,12 @@ export const BuildTab: React.FC<BuildTabProps> = ({
   lastOptimizeResponse,
   activeBuild,
   solveError,
+  diagnosis,
+  onApplyRelaxation,
   onJumpToChecklist,
   includedCount,
   excludedCount,
+  ownedCompatibleCount,
   onOpenFilterTab,
 }) => {
   const [weaponPickerOpen, setWeaponPickerOpen] = useState(false);
@@ -307,6 +311,17 @@ export const BuildTab: React.FC<BuildTabProps> = ({
     );
   }, [activeBuild, lastOptimizeResponse, solveError]);
 
+  const relaxationItems = useMemo(
+    () =>
+      diagnosis.relaxations
+        .map((r, idx) => {
+          const label = formatRelaxationAction(r);
+          return label ? { key: `${r.kind}-${idx}`, label, relaxation: r } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null),
+    [diagnosis.relaxations],
+  );
+
   const activeAdvancedCount = useMemo(() => {
     let n = 0;
     if (params.useBudget) n += 1;
@@ -319,7 +334,7 @@ export const BuildTab: React.FC<BuildTabProps> = ({
   }, [params]);
 
   const thumbUrl = selectedGun?.image || selectedGun?.icon;
-  const totalRuleCount = includedCount + excludedCount;
+  const totalRuleCount = includedCount + excludedCount + ownedCompatibleCount;
 
   const displayTimeMs = activeBuild?.solveTimeMs ?? lastOptimizeResponse?.solve_time_ms;
 
@@ -413,11 +428,14 @@ export const BuildTab: React.FC<BuildTabProps> = ({
             type="button"
             className="mtab-inline-chip-btn"
             onClick={onOpenFilterTab}
-            aria-label="打开筛选页管理必选和禁用配件"
+            aria-label="打开筛选页管理仓库已有、必选和禁用配件"
           >
-            <span>配件规则</span>
+            <span>配件</span>
             {totalRuleCount > 0 ? (
               <>
+                {ownedCompatibleCount > 0 && (
+                  <span className="mtab-badge mtab-badge-gold">已有 {ownedCompatibleCount}</span>
+                )}
                 {includedCount > 0 && (
                   <span className="mtab-badge mtab-badge-green">必选 {includedCount}</span>
                 )}
@@ -426,7 +444,7 @@ export const BuildTab: React.FC<BuildTabProps> = ({
                 )}
               </>
             ) : (
-              <span className="mtab-section-sub">无</span>
+              <span className="mtab-section-sub">已有/必选</span>
             )}
           </button>
         </div>
@@ -452,17 +470,54 @@ export const BuildTab: React.FC<BuildTabProps> = ({
         )}
       </section>
 
-      {/* 4. Diagnostic Banner if Infeasible or Error */}
+      {/* 4. Smart Infeasible Diagnosis & Error Banner */}
       {diagnostic && !solving && (
         <section className="mtab-alert mtab-alert-error" role="alert">
           <strong>{diagnostic.title}</strong>
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {diagnostic.hints.map((hint, idx) => (
-              <li key={idx}>{hint}</li>
-            ))}
-          </ul>
+
+          {diagnosis.running && (
+            <div className="mtab-diag-status">
+              <span className="mtab-diag-dot" aria-hidden="true" />
+              <span>正在自动反推卡死原因，寻找最小调整方案...</span>
+            </div>
+          )}
+
+          {relaxationItems.length > 0 && (
+            <div className="mtab-diag-box">
+              <span className="mtab-diag-heading">
+                点击任意一项最小放宽建议，即可自动调整并重新配枪：
+              </span>
+              <div className="mtab-diag-actions">
+                {relaxationItems.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className="mtab-btn mtab-diag-btn"
+                    onClick={() => onApplyRelaxation(item.relaxation)}
+                  >
+                    ⚡ {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!diagnosis.running && diagnosis.complete && relaxationItems.length === 0 && (
+            <p style={{ margin: 0, fontSize: 13 }}>
+              单一放宽某项条件仍无法凑齐完整枪械（通常是多项限制同时卡死，或低级商人下缺少多个核心基础件）。建议先标记战局捡到的「仓库已有」配件，或同时放宽多项条件。
+            </p>
+          )}
+
+          {!diagnosis.running && relaxationItems.length === 0 && (
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {diagnostic.hints.map((hint, idx) => (
+                <li key={idx}>{hint}</li>
+              ))}
+            </ul>
+          )}
+
           <button type="button" className="mtab-btn" onClick={onOpenFilterTab}>
-            前往「筛选」检查商人等级与配件规则
+            前往「过滤」标记仓库已有配件或调整商人等级 →
           </button>
         </section>
       )}

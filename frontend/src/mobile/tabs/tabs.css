@@ -985,6 +985,11 @@ dialog.mtab-drawer::backdrop {
   min-width: 0;
 }
 
+.mtab-mod-card.is-owned {
+  border-color: var(--accent-gold, #d4a24c);
+  background: rgba(212, 162, 76, 0.1);
+}
+
 .mtab-mod-card.is-included {
   border-color: var(--accent-green, #5ec97e);
   background: rgba(94, 201, 126, 0.1);
@@ -1028,8 +1033,14 @@ dialog.mtab-drawer::backdrop {
   line-height: 1.25;
 }
 
-.mtab-mod-actions {
+.mtab-mod-controls {
   margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mtab-mod-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
@@ -1049,6 +1060,18 @@ dialog.mtab-drawer::backdrop {
   touch-action: manipulation;
 }
 
+.mtab-mod-own-btn {
+  width: 100%;
+  font-size: 12px;
+  padding: 6px 8px;
+}
+
+.mtab-mod-act-btn.is-own {
+  background: rgba(212, 162, 76, 0.22);
+  border-color: var(--accent-gold, #d4a24c);
+  color: #f4d28b;
+}
+
 .mtab-mod-act-btn.is-inc {
   background: rgba(94, 201, 126, 0.22);
   border-color: var(--accent-green, #5ec97e);
@@ -1059,6 +1082,75 @@ dialog.mtab-drawer::backdrop {
   background: rgba(239, 107, 107, 0.22);
   border-color: var(--accent-red, #ef6b6b);
   color: #ffa5a5;
+}
+
+.mtab-seg-btn-compact {
+  padding: 6px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.mtab-drawer-tip {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary, #9aa4b2);
+  line-height: 1.35;
+}
+
+.mtab-rule-chip-own {
+  background: rgba(212, 162, 76, 0.16);
+  border: 1px solid rgba(212, 162, 76, 0.55);
+  color: #f4d28b;
+}
+
+/* Infeasible Auto-Diagnosis Actions */
+.mtab-diag-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #f4d28b;
+}
+
+.mtab-diag-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-gold, #d4a24c);
+  flex-shrink: 0;
+  animation: mtab-danger-pulse 1.2s infinite;
+}
+
+.mtab-diag-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(18, 20, 23, 0.65);
+  border: 1px solid rgba(212, 162, 76, 0.35);
+}
+
+.mtab-diag-heading {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f4d28b;
+}
+
+.mtab-diag-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mtab-diag-btn {
+  width: 100%;
+  justify-content: flex-start;
+  background: rgba(212, 162, 76, 0.16);
+  border-color: rgba(212, 162, 76, 0.55);
+  color: #fae0a3;
+  text-align: left;
+  font-size: 14px;
 }
 
 /* Checklist Tab */

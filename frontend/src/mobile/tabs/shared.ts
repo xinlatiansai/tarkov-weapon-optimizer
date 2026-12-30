@@ -1,6 +1,48 @@
 import type React from 'react';
-import type { ModInfo, SolveStatus } from '../../api/client';
+import type { ModInfo, Relaxation, SolveStatus } from '../../api/client';
+import { formatPrice } from '../../components/common/statFormat';
 import { TRADER_ZH_MAP } from '../types';
+
+/**
+ * Formats a validated solver Relaxation into a crisp Chinese one-tap action label.
+ * Returns null for constraints that have no mobile UI control.
+ */
+export function formatRelaxationAction(r: Relaxation): string | null {
+  switch (r.kind) {
+    case 'max_price':
+      return `预算提至 ${formatPrice(r.value)}`;
+    case 'min_ergonomics':
+      return r.value > 0 ? `最低人机降至 ${r.value}` : '关闭最低人机限制';
+    case 'min_mag_capacity':
+      return r.value > 0 ? `最小弹匣降至 ${r.value} 发` : '关闭最小弹匣限制';
+    case 'prevent_overswing':
+      return '关闭防过摆限制';
+    case 'include_items':
+      return '清空必选配件';
+    case 'exclude_items':
+      return '清空禁用配件';
+    case 'flea_available':
+      return '开启跳蚤市场';
+    case 'barter_available':
+      return '开启商人以物易物';
+    case 'barter_exclude_dogtags':
+      return '允许狗牌换物';
+    case 'player_level':
+      return `玩家等级升至 Lv.${r.value}`;
+    case 'trader_levels': {
+      const parts = Object.entries(r.levels).map(
+        ([k, lv]) => `${TRADER_ZH_MAP[k.toLowerCase()] ?? k} LL${lv}`,
+      );
+      return parts.length > 0 ? `商人升至 ${parts.join('、')}` : null;
+    }
+    case 'max_moa':
+    case 'max_weight':
+    case 'min_sighting_range':
+    case 'include_categories':
+    case 'exclude_categories':
+      return null;
+  }
+}
 
 /**
  * Mandatory click-outside fallback for `<dialog closedby="any">` on browsers
@@ -64,7 +106,7 @@ export function formatPurchaseSource(
     return { label: '预设自带', tone: 'preset' };
   }
   if (supply === 'owned') {
-    return { label: '自有库存', tone: 'owned' };
+    return { label: '仓库已有 · 0₽', tone: 'owned' };
   }
   if (!offerSource) {
     return { label: '未知来源', tone: 'unknown' };
@@ -97,6 +139,7 @@ export function badgeClassForTone(tone: SourceTone): string {
     case 'preset':
       return 'mtab-badge mtab-badge-gold';
     case 'owned':
+      return 'mtab-badge mtab-badge-green';
     case 'unknown':
     default:
       return 'mtab-badge';

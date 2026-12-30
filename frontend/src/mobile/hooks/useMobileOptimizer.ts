@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CancellationError,
+  diagnose,
   explore,
   getInfo,
   getWeaponMods,
@@ -13,9 +14,12 @@ import type {
   ExploreSnapshot,
   GameMode,
   Gun,
+  InfeasibleDiagnosis,
   ModCompatibility,
   ModInfo,
+  OptimizeRequest,
   OptimizeResponse,
+  Relaxation,
 } from '../../api/client';
 import { exploreRequestOf, optimizeRequestOf } from '../../api/requestDomain';
 import type { RequestDomainState } from '../../api/requestDomain';
@@ -27,6 +31,7 @@ import type {
   ActiveBuild,
   ExploreAxisIgnore,
   MobileBuildParams,
+  MobileDiagnosisState,
   MobileFilterState,
   MobileTab,
   PresetId,
@@ -65,6 +70,13 @@ const KEY_SELECTED_GUN = 'tarkov_mobile_selected_gun';
 const KEY_PARAMS = 'tarkov_mobile_params_v1';
 const KEY_FILTER_GLOBAL = 'tarkov_mobile_filter_global_v1';
 const KEY_WEAPON_RULES = 'tarkov_mobile_weapon_rules_v1';
+const KEY_OWNED_MODS = 'tarkov_mobile_owned_mods_v1';
+
+const EMPTY_DIAGNOSIS: MobileDiagnosisState = {
+  running: false,
+  complete: false,
+  relaxations: [],
+};
 
 interface WeaponModRules {
   included: string[];
@@ -179,6 +191,12 @@ function loadInitialWeaponRules(): WeaponRulesMap {
   return loadJson<WeaponRulesMap>(KEY_WEAPON_RULES, {});
 }
 
+function loadInitialOwnedMods(): string[] {
+  const raw = loadJson<unknown>(KEY_OWNED_MODS, []);
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((id): id is string => typeof id === 'string' && id.length > 0))];
+}
+
 function pickDefaultGunId(guns: readonly Gun[], currentId: string): string {
   if (currentId && guns.some((g) => g.id === currentId)) {
     return currentId;
@@ -221,12 +239,14 @@ export function useMobileOptimizer() {
   const [params, setParams] = useState<MobileBuildParams>(loadInitialParams);
   const [globalFilter, setGlobalFilter] = useState<GlobalFilterPersisted>(loadInitialGlobalFilter);
   const [weaponRules, setWeaponRules] = useState<WeaponRulesMap>(loadInitialWeaponRules);
+  const [ownedModIds, setOwnedModIds] = useState<string[]>(loadInitialOwnedMods);
 
-  // Solve state
+  // Solve & infeasible diagnosis state
   const [solving, setSolving] = useState<boolean>(false);
   const [cancellingSolve, setCancellingSolve] = useState<boolean>(false);
   const [lastOptimizeResponse, setLastOptimizeResponse] = useState<OptimizeResponse | null>(null);
   const [solveError, setSolveError] = useState<string | null>(null);
+  const [diagnosis, setDiagnosis] = useState<MobileDiagnosisState>(EMPTY_DIAGNOSIS);
 
   // Active build & checklist state
   const [activeBuild, setActiveBuild] = useState<ActiveBuild | null>(null);
@@ -253,6 +273,8 @@ export function useMobileOptimizer() {
   const modsSeqRef = useRef<number>(0);
   const solveAbortRef = useRef<AbortController | null>(null);
   const solveEscalateRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const diagnoseAbortRef = useRef<AbortController | null>(null);
+  const diagnoseSeqRef = useRef<number>(0);
   const exploreAbortRef = useRef<AbortController | null>(null);
   const exploreEscalateRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selectedGunIdRef = useRef<string>(selectedGunId);
@@ -279,9 +301,20 @@ export function useMobileOptimizer() {
       ...globalFilter,
       includedModIds: currentWeaponRules.included,
       excludedModIds: currentWeaponRules.excluded,
+      ownedModIds,
     }),
-    [globalFilter, currentWeaponRules],
+    [globalFilter, currentWeaponRules, ownedModIds],
   );
+
+  const ownedCompatibleCount = useMemo(() => {
+    if (ownedModIds.length === 0 || availableMods.length === 0) return 0;
+    const ownedSet = new Set(ownedModIds);
+    let count = 0;
+    for (const m of availableMods) {
+      if (ownedSet.has(m.id)) count += 1;
+    }
+    return count;
+  }, [ownedModIds, availableMods]);
 
   const checklistTotal = useMemo(() => countChecklistRows(activeBuild), [activeBuild]);
 
@@ -297,6 +330,10 @@ export function useMobileOptimizer() {
   useEffect(() => {
     saveJson(KEY_WEAPON_RULES, weaponRules);
   }, [weaponRules]);
+
+  useEffect(() => {
+    saveJson(KEY_OWNED_MODS, ownedModIds);
+  }, [ownedModIds]);
 
   // Async fetcher: only calls setState after awaiting external I/O
   const fetchGameData = useCallback(async (mode: GameMode, force: boolean) => {
@@ -377,11 +414,21 @@ export function useMobileOptimizer() {
       });
   }, [selectedGunId, gameMode, dataRevision, loadingData, expectedModsKey]);
 
-  // Cleanup escalation timers on unmount
+  const cancelDiagnosis = useCallback(() => {
+    diagnoseSeqRef.current += 1;
+    if (diagnoseAbortRef.current) {
+      diagnoseAbortRef.current.abort();
+      diagnoseAbortRef.current = null;
+    }
+    setDiagnosis(EMPTY_DIAGNOSIS);
+  }, []);
+
+  // Cleanup escalation timers and active diagnosis on unmount
   useEffect(() => {
     return () => {
       if (solveEscalateRef.current) clearTimeout(solveEscalateRef.current);
       if (exploreEscalateRef.current) clearTimeout(exploreEscalateRef.current);
+      diagnoseAbortRef.current?.abort();
     };
   }, []);
 
@@ -410,6 +457,7 @@ export function useMobileOptimizer() {
 
   const handleChangeGameMode = useCallback((mode: GameMode) => {
     if (mode === gameMode) return;
+    cancelDiagnosis();
     try {
       localStorage.setItem(KEY_GAME_MODE, mode);
     } catch {
@@ -421,7 +469,7 @@ export function useMobileOptimizer() {
     setExploreResult(null);
     setLastOptimizeResponse(null);
     setGameModeState(mode);
-  }, [gameMode]);
+  }, [gameMode, cancelDiagnosis]);
 
   const handleForceRefresh = useCallback(() => {
     if (refreshing || loadingData) return;
@@ -437,6 +485,7 @@ export function useMobileOptimizer() {
   }, [gameMode, fetchGameData]);
 
   const handleSelectGun = useCallback((gunId: string) => {
+    cancelDiagnosis();
     setSelectedGunIdState(gunId);
     setSolveError(null);
     setExploreError(null);
@@ -446,7 +495,7 @@ export function useMobileOptimizer() {
     } catch {
       // Ignore storage error
     }
-  }, []);
+  }, [cancelDiagnosis]);
 
   const handleSelectPreset = useCallback((presetId: Exclude<PresetId, 'custom'>) => {
     const def = MOBILE_PRESETS.find((p) => p.id === presetId);
@@ -526,6 +575,9 @@ export function useMobileOptimizer() {
         });
       }
     }
+    if (patch.ownedModIds !== undefined) {
+      setOwnedModIds([...new Set(patch.ownedModIds)]);
+    }
   }, []);
 
   const handleToggleIncludeMod = useCallback((modId: string) => {
@@ -566,6 +618,12 @@ export function useMobileOptimizer() {
     });
   }, []);
 
+  const handleToggleOwnedMod = useCallback((modId: string) => {
+    setOwnedModIds((prev) =>
+      prev.includes(modId) ? prev.filter((id) => id !== modId) : [...prev, modId],
+    );
+  }, []);
+
   const handleClearModRules = useCallback(() => {
     const gunId = selectedGunIdRef.current;
     if (!gunId) return;
@@ -577,82 +635,260 @@ export function useMobileOptimizer() {
     });
   }, []);
 
-  const buildDomainState = useCallback((): RequestDomainState => ({
-    weaponId: selectedGunId,
-    useBudget: params.useBudget,
-    maxPrice: params.maxPrice,
-    minErgo: params.minErgo,
-    useMinMag: params.useMinMag,
-    minMagCapacity: params.minMagCapacity,
-    useTrueErgo: params.useTrueErgo,
-    preventOverswing: params.preventOverswing,
-    equipErgoPenalty: 0,
-    includedModIds: filter.includedModIds,
-    excludedModIds: filter.excludedModIds,
-    includedCategories: [],
-    excludedCategories: [],
-    traderLevels: filter.traderLevels,
-    playerLevel: filter.playerLevel,
-    fleaAvailable: filter.fleaAvailable,
-    barterAvailable: filter.barterAvailable,
-    barterExcludeDogtags: filter.barterExcludeDogtags,
-  }), [selectedGunId, params, filter]);
+  const handleClearCurrentGunOwnedMods = useCallback(() => {
+    if (availableMods.length === 0) return;
+    const compatIds = new Set(availableMods.map((m) => m.id));
+    setOwnedModIds((prev) => prev.filter((id) => !compatIds.has(id)));
+  }, [availableMods]);
 
-  // Optimize solver with safe soft+hard cancel
-  const handleSolve = useCallback(async () => {
-    if (!selectedGunId || solving) return;
+  const buildDomainState = useCallback(
+    (
+      overrideParams?: MobileBuildParams,
+      overrideFilter?: MobileFilterState,
+    ): RequestDomainState => {
+      const p = overrideParams ?? params;
+      const f = overrideFilter ?? filter;
+      return {
+        weaponId: selectedGunId,
+        useBudget: p.useBudget,
+        maxPrice: p.maxPrice,
+        minErgo: p.minErgo,
+        useMinMag: p.useMinMag,
+        minMagCapacity: p.minMagCapacity,
+        useTrueErgo: p.useTrueErgo,
+        preventOverswing: p.preventOverswing,
+        equipErgoPenalty: 0,
+        includedModIds: f.includedModIds,
+        excludedModIds: f.excludedModIds,
+        includedCategories: [],
+        excludedCategories: [],
+        traderLevels: f.traderLevels,
+        playerLevel: f.playerLevel,
+        fleaAvailable: f.fleaAvailable,
+        barterAvailable: f.barterAvailable,
+        barterExcludeDogtags: f.barterExcludeDogtags,
+      };
+    },
+    [selectedGunId, params, filter],
+  );
 
-    const controller = new AbortController();
-    solveAbortRef.current = controller;
-    setSolving(true);
-    setCancellingSolve(false);
-    setSolveError(null);
+  const runInfeasibleDiagnosis = useCallback(
+    async (failedRequest: OptimizeRequest, mode: GameMode) => {
+      const seq = ++diagnoseSeqRef.current;
+      diagnoseAbortRef.current?.abort();
+      const controller = new AbortController();
+      diagnoseAbortRef.current = controller;
+      setDiagnosis({ running: true, complete: false, relaxations: [] });
 
-    try {
-      const request = optimizeRequestOf(buildDomainState(), {
-        ergoWeight: params.ergoWeight,
-        recoilWeight: params.recoilWeight,
-        priceWeight: params.priceWeight,
-        useTchebycheff: params.useTchebycheff,
-        maxMoa: null,
-        precision: params.precision,
-        timeLimitSec: params.timeLimitSec,
-      });
-
-      const res = await optimize(request, gameMode, MOBILE_LANG, {
-        signal: controller.signal,
-      });
-
-      setLastOptimizeResponse(res);
-      const built = buildFromOptimizeResponse(res, selectedGun);
-      if (built) {
-        setActiveBuild(built);
-        setCheckedKeys(loadCheckedKeys(built.id));
-      } else if (res.reason === 'Cancelled by user') {
-        setSolveError(null);
-      } else if (res.status === 'infeasible') {
-        setSolveError('当前条件下无可行配枪方案，请尝试放宽预算、调高商人等级或取消冲突配件。');
-      } else {
-        setSolveError(res.reason || '未能生成有效配枪方案，请调整参数后重试。');
+      try {
+        const result = await diagnose(
+          failedRequest,
+          mode,
+          MOBILE_LANG,
+          {
+            signal: controller.signal,
+            onSnapshot: (raw) => {
+              if (seq !== diagnoseSeqRef.current) return;
+              const snap = raw as InfeasibleDiagnosis | null;
+              if (!snap || typeof snap !== 'object' || !Array.isArray(snap.relaxations)) return;
+              setDiagnosis({
+                running: true,
+                complete: Boolean(snap.complete),
+                relaxations: snap.relaxations,
+              });
+            },
+          },
+          'all',
+        );
+        if (seq !== diagnoseSeqRef.current) return;
+        setDiagnosis({
+          running: false,
+          complete: result.complete,
+          relaxations: result.relaxations,
+        });
+      } catch (err) {
+        if (seq !== diagnoseSeqRef.current) return;
+        if (err instanceof CancellationError) {
+          const snap = err.snapshot as InfeasibleDiagnosis | null;
+          setDiagnosis({
+            running: false,
+            complete: false,
+            relaxations: Array.isArray(snap?.relaxations) ? snap.relaxations : [],
+          });
+        } else {
+          setDiagnosis({ running: false, complete: true, relaxations: [] });
+        }
+      } finally {
+        if (diagnoseAbortRef.current === controller) {
+          diagnoseAbortRef.current = null;
+        }
       }
-    } catch (err) {
-      if (err instanceof CancellationError) {
-        setSolveError(null);
-      } else {
-        setSolveError(formatUserError(err, '求解过程出错，请重试'));
-      }
-    } finally {
-      if (solveEscalateRef.current) {
-        clearTimeout(solveEscalateRef.current);
-        solveEscalateRef.current = null;
-      }
-      solveAbortRef.current = null;
-      setSolving(false);
+    },
+    [],
+  );
+
+  // Optimize solver with safe soft+hard cancel & automatic infeasible diagnosis
+  const handleSolve = useCallback(
+    async (overrides?: {
+      params?: MobileBuildParams;
+      filter?: MobileFilterState;
+    }) => {
+      if (!selectedGunId || solving) return;
+
+      cancelDiagnosis();
+      const controller = new AbortController();
+      solveAbortRef.current = controller;
+      setSolving(true);
       setCancellingSolve(false);
-    }
-  }, [selectedGunId, solving, buildDomainState, params, gameMode, selectedGun]);
+      setSolveError(null);
+
+      const effectiveParams = overrides?.params ?? params;
+      const effectiveFilter = overrides?.filter ?? filter;
+
+      try {
+        const baseReq = optimizeRequestOf(buildDomainState(effectiveParams, effectiveFilter), {
+          ergoWeight: effectiveParams.ergoWeight,
+          recoilWeight: effectiveParams.recoilWeight,
+          priceWeight: effectiveParams.priceWeight,
+          useTchebycheff: effectiveParams.useTchebycheff,
+          maxMoa: null,
+          precision: effectiveParams.precision,
+          timeLimitSec: effectiveParams.timeLimitSec,
+        });
+        const request: OptimizeRequest =
+          effectiveFilter.ownedModIds.length > 0
+            ? { ...baseReq, owned_items: effectiveFilter.ownedModIds }
+            : baseReq;
+
+        const res = await optimize(request, gameMode, MOBILE_LANG, {
+          signal: controller.signal,
+        });
+
+        setLastOptimizeResponse(res);
+        const built = buildFromOptimizeResponse(res, selectedGun);
+        if (built) {
+          setActiveBuild(built);
+          setCheckedKeys(loadCheckedKeys(built.id));
+        } else if (res.reason === 'Cancelled by user') {
+          setSolveError(null);
+        } else if (res.status === 'infeasible') {
+          setSolveError('当前条件下无可行配枪方案，正在自动诊断卡死原因...');
+          void runInfeasibleDiagnosis(request, gameMode);
+        } else {
+          setSolveError(res.reason || '未能生成有效配枪方案，请调整参数后重试。');
+        }
+      } catch (err) {
+        if (err instanceof CancellationError) {
+          setSolveError(null);
+        } else {
+          setSolveError(formatUserError(err, '求解过程出错，请重试'));
+        }
+      } finally {
+        if (solveEscalateRef.current) {
+          clearTimeout(solveEscalateRef.current);
+          solveEscalateRef.current = null;
+        }
+        solveAbortRef.current = null;
+        setSolving(false);
+        setCancellingSolve(false);
+      }
+    },
+    [
+      selectedGunId,
+      solving,
+      cancelDiagnosis,
+      buildDomainState,
+      params,
+      filter,
+      gameMode,
+      selectedGun,
+      runInfeasibleDiagnosis,
+    ],
+  );
+
+  const handleApplyRelaxation = useCallback(
+    (relaxation: Relaxation) => {
+      cancelDiagnosis();
+      const gunId = selectedGunIdRef.current;
+      let nextParams = params;
+      let nextFilter = filter;
+
+      switch (relaxation.kind) {
+        case 'max_price':
+          nextParams = { ...params, useBudget: true, maxPrice: relaxation.value };
+          setParams(nextParams);
+          break;
+        case 'min_ergonomics':
+          nextParams = { ...params, minErgo: Math.max(0, relaxation.value) };
+          setParams(nextParams);
+          break;
+        case 'min_mag_capacity':
+          nextParams =
+            relaxation.value > 0
+              ? { ...params, useMinMag: true, minMagCapacity: relaxation.value }
+              : { ...params, useMinMag: false };
+          setParams(nextParams);
+          break;
+        case 'prevent_overswing':
+          nextParams = { ...params, preventOverswing: false };
+          setParams(nextParams);
+          break;
+        case 'include_items':
+          nextFilter = { ...filter, includedModIds: [] };
+          if (gunId) {
+            setWeaponRules((prev) => {
+              const cur = prev[gunId] ?? { included: [], excluded: [] };
+              return { ...prev, [gunId]: { ...cur, included: [] } };
+            });
+          }
+          break;
+        case 'exclude_items':
+          nextFilter = { ...filter, excludedModIds: [] };
+          if (gunId) {
+            setWeaponRules((prev) => {
+              const cur = prev[gunId] ?? { included: [], excluded: [] };
+              return { ...prev, [gunId]: { ...cur, excluded: [] } };
+            });
+          }
+          break;
+        case 'flea_available':
+          nextFilter = { ...filter, fleaAvailable: true };
+          setGlobalFilter((prev) => ({ ...prev, fleaAvailable: true }));
+          break;
+        case 'barter_available':
+          nextFilter = { ...filter, barterAvailable: true };
+          setGlobalFilter((prev) => ({ ...prev, barterAvailable: true }));
+          break;
+        case 'barter_exclude_dogtags':
+          nextFilter = { ...filter, barterExcludeDogtags: false };
+          setGlobalFilter((prev) => ({ ...prev, barterExcludeDogtags: false }));
+          break;
+        case 'player_level': {
+          const clamped = Math.max(1, Math.min(79, Math.round(relaxation.value)));
+          nextFilter = { ...filter, playerLevel: clamped };
+          setGlobalFilter((prev) => ({ ...prev, playerLevel: clamped }));
+          break;
+        }
+        case 'trader_levels': {
+          const nextLevels = { ...filter.traderLevels, ...relaxation.levels };
+          nextFilter = { ...filter, traderLevels: nextLevels };
+          setGlobalFilter((prev) => ({
+            ...prev,
+            traderLevels: { ...prev.traderLevels, ...relaxation.levels },
+          }));
+          break;
+        }
+        default:
+          return;
+      }
+
+      void handleSolve({ params: nextParams, filter: nextFilter });
+    },
+    [cancelDiagnosis, params, filter, handleSolve],
+  );
 
   const handleCancelSolve = useCallback(() => {
+    cancelDiagnosis();
     if (!solving || cancellingSolve) return;
     setCancellingSolve(true);
     solveAbortRef.current?.abort();
@@ -660,7 +896,7 @@ export function useMobileOptimizer() {
     solveEscalateRef.current = setTimeout(() => {
       terminateWorker('Cancelled by user');
     }, CANCEL_ESCALATE_MS);
-  }, [solving, cancellingSolve]);
+  }, [solving, cancellingSolve, cancelDiagnosis]);
 
   // Explore Pareto sweep with streaming snapshots & safe soft+hard cancel
   const handleRunExplore = useCallback(async () => {
@@ -674,7 +910,7 @@ export function useMobileOptimizer() {
     setExploreProgress({ launched: 0, scheduled: exploreSteps });
 
     try {
-      const request = exploreRequestOf(buildDomainState(), {
+      const baseExploreReq = exploreRequestOf(buildDomainState(), {
         ignore: exploreIgnore,
         steps: exploreSteps,
         maxMoa: null,
@@ -682,6 +918,10 @@ export function useMobileOptimizer() {
         timeLimitSec: Math.max(params.timeLimitSec, 45),
         axisLimit: null,
       });
+      const request =
+        filter.ownedModIds.length > 0
+          ? { ...baseExploreReq, owned_items: filter.ownedModIds }
+          : baseExploreReq;
 
       const res = await explore(request, gameMode, MOBILE_LANG, {
         signal: controller.signal,
@@ -699,7 +939,7 @@ export function useMobileOptimizer() {
 
       setExploreResult(res);
       if (res.points.length === 0 && res.reason !== 'Cancelled by user') {
-        setExploreError('当前筛选条件下未找到可对比的帕累托方案点，请放宽过滤条件后重试。');
+        setExploreError('当前筛选条件下未找到可对比的帕累托方案点，请放宽过滤条件或标记仓库已有配件后重试。');
       }
     } catch (err) {
       if (err instanceof CancellationError) {
@@ -721,7 +961,17 @@ export function useMobileOptimizer() {
       setCancellingExplore(false);
       setExploreProgress(null);
     }
-  }, [selectedGunId, exploring, exploreSteps, buildDomainState, exploreIgnore, params.precision, params.timeLimitSec, gameMode]);
+  }, [
+    selectedGunId,
+    exploring,
+    exploreSteps,
+    buildDomainState,
+    exploreIgnore,
+    params.precision,
+    params.timeLimitSec,
+    filter.ownedModIds,
+    gameMode,
+  ]);
 
   const handleCancelExplore = useCallback(() => {
     if (!exploring || cancellingExplore) return;
@@ -877,12 +1127,15 @@ export function useMobileOptimizer() {
     modCompat,
     loadingMods,
     filter,
+    ownedCompatibleCount,
     handleSetTraderLevel,
     handleSetAllTraders,
     handlePatchFilter,
     handleToggleIncludeMod,
     handleToggleExcludeMod,
+    handleToggleOwnedMod,
     handleClearModRules,
+    handleClearCurrentGunOwnedMods,
 
     // Build & solve
     params,
@@ -894,6 +1147,8 @@ export function useMobileOptimizer() {
     handleCancelSolve,
     lastOptimizeResponse,
     solveError,
+    diagnosis,
+    handleApplyRelaxation,
 
     // Checklist
     activeBuild,

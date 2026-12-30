@@ -9,10 +9,17 @@ import type {
   OptimizeResponse,
   PrecisionRequest,
   PresetDetail,
+  Relaxation,
 } from '../api/client';
 import type { TraderLevels } from '../solver/types';
 
 export type MobileTab = 'build' | 'filter' | 'checklist' | 'compare';
+
+export interface MobileDiagnosisState {
+  readonly running: boolean;
+  readonly complete: boolean;
+  readonly relaxations: readonly Relaxation[];
+}
 
 export type PresetId = 'recoil' | 'ergo' | 'balanced' | 'budget' | 'custom';
 
@@ -162,6 +169,8 @@ export interface MobileFilterState {
   barterExcludeDogtags: boolean;
   includedModIds: string[];
   excludedModIds: string[];
+  /** Global stash items owned by the player (0 roubles, bypasses trader/flea limits). */
+  ownedModIds: string[];
 }
 
 export interface BuildTabProps {
@@ -181,9 +190,12 @@ export interface BuildTabProps {
   lastOptimizeResponse: OptimizeResponse | null;
   activeBuild: ActiveBuild | null;
   solveError: string | null;
+  diagnosis: MobileDiagnosisState;
+  onApplyRelaxation: (relaxation: Relaxation) => void;
   onJumpToChecklist: () => void;
   includedCount: number;
   excludedCount: number;
+  ownedCompatibleCount: number;
   onOpenFilterTab: () => void;
 }
 
@@ -198,7 +210,9 @@ export interface FilterTabProps {
   onPatchFilter: (patch: Partial<MobileFilterState>) => void;
   onToggleIncludeMod: (modId: string) => void;
   onToggleExcludeMod: (modId: string) => void;
+  onToggleOwnedMod: (modId: string) => void;
   onClearModRules: () => void;
+  onClearCurrentGunOwnedMods: () => void;
 }
 
 export interface ChecklistTabProps {
