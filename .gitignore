@@ -106,3 +106,16 @@ logs/
 
 # Debug / local docs scratch (uncomment if you keep notes out of repo)
 # docs/
+
+# --- Mobile / Android / Keystore ---
+*.jks
+*.keystore
+keystore.properties
+frontend/dist-mobile/
+frontend/android/app/build/
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/local.properties
+frontend/android/app/src/main/assets/public/
+frontend/android/capacitor-cordova-android-plugins/
+
