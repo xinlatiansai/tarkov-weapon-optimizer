@@ -768,13 +768,16 @@
 
 /* Native Full-Screen Modal Drawer (<dialog>) */
 dialog.mtab-drawer {
+  position: fixed;
+  inset: 0;
   padding: 0;
   margin: 0;
   border: none;
   width: 100%;
-  max-width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
   background: var(--bg-canvas, #121417);
   color: var(--text-primary, #e8ecf2);
 }
@@ -789,14 +792,13 @@ dialog.mtab-drawer:modal {
 }
 
 dialog.mtab-drawer::backdrop {
-  background: rgba(6, 8, 11, 0.8);
+  background: rgba(6, 8, 11, 0.85);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
 .mtab-drawer-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 5;
   background: var(--bg-card, #191d23);
   border-bottom: 1px solid var(--border-subtle, #2d3542);
@@ -842,6 +844,11 @@ dialog.mtab-drawer::backdrop {
   font-size: 15px;
 }
 
+.mtab-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .mtab-search-input:focus {
   outline: 2px solid var(--accent-gold, #d4a24c);
   outline-offset: 1px;
@@ -866,13 +873,21 @@ dialog.mtab-drawer::backdrop {
 }
 
 .mtab-drawer-body {
-  flex: 1;
+  flex: 1 1 0%;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px));
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.mtab-drawer-body > * {
+  flex-shrink: 0;
 }
 
 /* Weapon Picker Category Chips & Cards */
@@ -883,6 +898,11 @@ dialog.mtab-drawer::backdrop {
   padding-bottom: 4px;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
+  flex-shrink: 0;
+}
+
+.mtab-hscroll > * {
+  flex-shrink: 0;
 }
 
 .mtab-weapon-option {
@@ -899,6 +919,7 @@ dialog.mtab-drawer::backdrop {
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
+  flex-shrink: 0;
 }
 
 .mtab-weapon-option.is-selected {
@@ -908,6 +929,7 @@ dialog.mtab-drawer::backdrop {
 
 /* Mod Picker Accordion & 2-Column Card Grid */
 .mtab-accordion {
+  flex-shrink: 0;
   border: 1px solid var(--border-subtle, #2d3542);
   border-radius: 12px;
   background: var(--bg-card, #191d23);

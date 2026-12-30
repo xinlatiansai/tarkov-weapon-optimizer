@@ -1,10 +1,9 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Gun, PrecisionRequest } from '../../api/client';
 import { formatPrice } from '../../components/common/statFormat';
 import { MOBILE_PRESETS } from '../types';
 import type { BuildTabProps } from '../types';
 import {
-  attachClosedByFallback,
   formatDurationMs,
   formatSolveDiagnostic,
   isImeComposingEnter,
@@ -72,11 +71,9 @@ const WeaponPickerDrawer: React.FC<WeaponPickerDrawerProps> = ({
     };
 
     dialog.addEventListener('close', handleClose);
-    const detachFallback = attachClosedByFallback(dialog);
 
     return () => {
       dialog.removeEventListener('close', handleClose);
-      detachFallback();
     };
   }, [onClose]);
 
@@ -131,7 +128,7 @@ const WeaponPickerDrawer: React.FC<WeaponPickerDrawerProps> = ({
       ref={dialogRef}
       className="mtab-drawer"
       aria-labelledby={titleId}
-      {...({ closedby: 'any' } as Record<string, string>)}
+      {...({ closedby: 'closerequest' } as Record<string, string>)}
     >
       <div className="mtab-drawer-header">
         <div className="mtab-drawer-top">
@@ -291,6 +288,7 @@ export const BuildTab: React.FC<BuildTabProps> = ({
   onOpenFilterTab,
 }) => {
   const [weaponPickerOpen, setWeaponPickerOpen] = useState(false);
+  const handleCloseWeaponPicker = useCallback(() => setWeaponPickerOpen(false), []);
 
   const selectedGun = useMemo(
     () => guns.find((g) => g.id === selectedGunId),
@@ -828,7 +826,7 @@ export const BuildTab: React.FC<BuildTabProps> = ({
         guns={guns}
         selectedGunId={selectedGunId}
         onSelect={onSelectGun}
-        onClose={() => setWeaponPickerOpen(false)}
+        onClose={handleCloseWeaponPicker}
       />
     </div>
   );

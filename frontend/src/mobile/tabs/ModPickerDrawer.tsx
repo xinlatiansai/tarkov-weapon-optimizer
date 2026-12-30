@@ -1,7 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ModCompatibility, ModInfo } from '../../api/client';
 import {
-  attachClosedByFallback,
   getModCategoryLabel,
   isImeComposingEnter,
 } from './shared';
@@ -61,12 +60,13 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const searchId = useId();
 
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<ModFilterScope>('all');
-  const [expandedCats, setExpandedCats] = useState<ReadonlySet<string>>(() => new Set());
+  const [userExpandedCats, setUserExpandedCats] = useState<ReadonlySet<string> | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -74,6 +74,9 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
     if (open) {
       if (!dialog.open) {
         dialog.showModal();
+      }
+      if (bodyRef.current) {
+        bodyRef.current.scrollTop = 0;
       }
     } else if (dialog.open) {
       dialog.close();
@@ -89,10 +92,8 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
       onClose();
     };
     dialog.addEventListener('close', handleClose);
-    const detach = attachClosedByFallback(dialog);
     return () => {
       dialog.removeEventListener('close', handleClose);
-      detach();
     };
   }, [onClose]);
 
@@ -147,16 +148,42 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
     return result;
   }, [availableMods, query, scope, includedSet, excludedSet]);
 
+  const defaultExpandedCats = useMemo(() => {
+    const initial = new Set<string>();
+    for (const g of groups) {
+      if (g.includedInGroup > 0 || g.excludedInGroup > 0) {
+        initial.add(g.category);
+      }
+    }
+    if (groups.length > 0) {
+      initial.add(groups[0].category);
+    }
+    return initial;
+  }, [groups]);
+
+  const expandedCats = userExpandedCats ?? defaultExpandedCats;
+
   // Auto-expand all matching categories when searching or filtering by active rules
   const forceExpandAll = query.trim().length > 0 || scope !== 'all';
 
+  const allExpanded =
+    groups.length > 0 && groups.every((g) => forceExpandAll || expandedCats.has(g.category));
+
   const toggleCategory = (cat: string) => {
-    setExpandedCats((prev) => {
-      const next = new Set(prev);
+    setUserExpandedCats((prev) => {
+      const next = new Set(prev ?? defaultExpandedCats);
       if (next.has(cat)) next.delete(cat);
       else next.add(cat);
       return next;
     });
+  };
+
+  const handleToggleAllCategories = () => {
+    if (allExpanded) {
+      setUserExpandedCats(new Set());
+    } else {
+      setUserExpandedCats(new Set(groups.map((g) => g.category)));
+    }
   };
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -185,21 +212,33 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
       ref={dialogRef}
       className="mtab-drawer"
       aria-labelledby={titleId}
-      {...({ closedby: 'any' } as Record<string, string>)}
+      {...({ closedby: 'closerequest' } as Record<string, string>)}
     >
       <div className="mtab-drawer-header">
         <div className="mtab-drawer-top">
           <h1 id={titleId} className="mtab-drawer-title">
             配件选择 · {weaponName || '未选枪械'}
           </h1>
-          <button
-            type="button"
-            className="mtab-btn mtab-btn-primary"
-            style={{ minHeight: 44, padding: '8px 16px', fontSize: 14 }}
-            onClick={() => dialogRef.current?.close()}
-          >
-            完成
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            {!forceExpandAll && groups.length > 1 && (
+              <button
+                type="button"
+                className="mtab-btn"
+                style={{ minHeight: 44, padding: '8px 10px', fontSize: 13 }}
+                onClick={handleToggleAllCategories}
+              >
+                {allExpanded ? '收起' : '展开'}
+              </button>
+            )}
+            <button
+              type="button"
+              className="mtab-btn mtab-btn-primary"
+              style={{ minHeight: 44, padding: '8px 16px', fontSize: 14 }}
+              onClick={() => dialogRef.current?.close()}
+            >
+              完成
+            </button>
+          </div>
         </div>
 
         <div className="mtab-search-wrap">
@@ -263,7 +302,7 @@ export const ModPickerDrawer: React.FC<ModPickerDrawerProps> = ({
         </div>
       </div>
 
-      <div className="mtab-drawer-body">
+      <div ref={bodyRef} className="mtab-drawer-body">
         {loadingMods ? (
           <div className="mtab-empty">
             <p className="mtab-section-sub">正在加载该枪械可用配件...</p>

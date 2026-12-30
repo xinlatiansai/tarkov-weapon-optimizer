@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { TRADER_DISABLED } from '../../solver/types';
 import { TRADERS_META } from '../types';
 import type { FilterTabProps } from '../types';
@@ -28,6 +28,7 @@ export const FilterTab: React.FC<FilterTabProps> = ({
   onClearModRules,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const handleCloseDrawer = useCallback(() => setDrawerOpen(false), []);
 
   const modById = useMemo(() => {
     const map = new Map<string, string>();
@@ -303,6 +304,7 @@ export const FilterTab: React.FC<FilterTabProps> = ({
 
       {/* Full-Screen Mod Picker Drawer */}
       <ModPickerDrawer
+        key={selectedGun?.id ?? 'none'}
         open={drawerOpen}
         weaponName={selectedGun?.name ?? ''}
         availableMods={availableMods}
@@ -312,7 +314,7 @@ export const FilterTab: React.FC<FilterTabProps> = ({
         excludedModIds={filter.excludedModIds}
         onToggleIncludeMod={onToggleIncludeMod}
         onToggleExcludeMod={onToggleExcludeMod}
-        onClose={() => setDrawerOpen(false)}
+        onClose={handleCloseDrawer}
       />
     </div>
   );
