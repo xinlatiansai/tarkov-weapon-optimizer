@@ -23,7 +23,11 @@
     "fast": "Schnell",
     "auto": "Auto",
     "precise": "Präzise",
-    "solver_precision_tooltip": "Auto: Präzise, aber Schnell für die größten Waffen, wenn TrueErgo oder „Überschwingen verhindern“ an ist („Erkunden“ bleibt bei Präzise).\nSchnell: rasch, aber nur eine Näherung.\nPräzise: beweist den besten Build oder dass es keinen gibt, wenn die Suche rechtzeitig fertig wird."
+    "solver_precision_tooltip": "Auto: Präzise, aber Schnell für die größten Waffen, wenn TrueErgo oder „Überschwingen verhindern“ an ist („Erkunden“ bleibt bei Präzise).\nSchnell: rasch, aber nur eine Näherung.\nPräzise: beweist den besten Build oder dass es keinen gibt, wenn die Suche rechtzeitig fertig wird.",
+    "required_unsold": "Mit deinen Einstellungen nicht kaufbar: {{name}}",
+    "owned_parts": "Teile, die du hast",
+    "owned_parts_hint": "Kostenlos, auch wenn du sie nicht kaufen kannst. Sperre ein Teil, damit es an die Waffe kommt.",
+    "owned_copies": "Wie viele du hast"
   },
   "advanced": {
     "title": "Erweitert",
@@ -49,7 +53,8 @@
     "required_categories": "Benötigte Kategorien",
     "ready_description": "Wählen Sie eine Gunsmith-Aufgabe, um eine Build zu generieren",
     "cannot_buy": "Du kannst die Teile für diese Aufgabe noch nicht kaufen.",
-    "no_build": "Mit deinen aktuellen Markt- und Händlereinstellungen erfüllt kein Build diese Aufgabe."
+    "no_build": "Mit deinen aktuellen Markt- und Händlereinstellungen erfüllt kein Build diese Aufgabe.",
+    "owned_hint": "Diese Teile sind kostenlos, auch wenn du sie nicht kaufen kannst."
   },
   "explore": {
     "tradeoff_strategy": "Kompromiss-Strategie",
@@ -148,6 +153,25 @@
     "prevent_overswing_tooltip": "Bedingung:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nGleichheit ist kein Überschwingen.\nW ist das Gewicht in kg; E ist die durch Ausrüstung angepasste Ergonomie, begrenzt auf 0–100.\nDies setzt kein Gewichtslimit von 7 kg.",
     "equip_ergo_penalty": "Ausrüstungs-Ergonomiestrafe (b)",
     "equip_ergo_penalty_tooltip": "Gesamter Ergonomie-Modifikator der Ausrüstung: −20 % bedeutet b = −0.20.\nDie Roh-Ergonomie wird auf 0–100 begrenzt, mit (1+b) multipliziert und dann erneut auf 0–100 begrenzt.\nGilt für das TrueErgo-Ziel, auch wenn „Überschwingen verhindern“ aus ist."
+  },
+  "ammo": {
+    "title": "Munition",
+    "placeholder": "Patrone wählen",
+    "help": "Patronen haben Gewicht, und eine schwerere Waffe schwingt eher über. Wähle deine Patrone, dann zeigen die Ergebnisse auch die Werte der voll geladenen Waffe: volles Magazin und, falls vorhanden, die Patrone im Patronenlager. Eine Patrone zählt nur als Gewicht: Sie kostet nichts und steht nicht in der Teileliste. Beim Waffenwechsel gilt deine letzte Wahl für das Kaliber, wenn sie passt, sonst die aktuelle Patrone, wenn sie passt, sonst die schwerste passende.",
+    "count": "Patronen beim Gewicht mitzählen",
+    "count_help": "TrueErgo und „Überschwingen verhindern“ rechnen dann mit dem Gewicht der voll geladenen Waffe, sodass Magazine samt Patronen verglichen werden. Nutzt die Waffe ein Magazin, hat der Build immer eines.",
+    "invite": "Wähle eine Patrone, um das Überschwingen der geladenen Waffe zu sehen.",
+    "missing": "Für {{caliber}} ist keine Patrone gewählt, daher zählen Waffen weiter als ungeladen.",
+    "none": "Die Daten sagen nicht, wie diese Waffe geladen wird, daher ist nur ihr ungeladenes Gewicht bekannt.",
+    "unloaded_title": "Ungeladen",
+    "loaded_title": "Voll geladen ({{rounds}} Schuss, {{round}})",
+    "loaded_title_one": "Voll geladen ({{rounds}} Schuss, {{round}})",
+    "result_invite": "Diese Werte gelten für die ungeladene Waffe. Wähle in den Einstellungen unter „Munition“ eine Patrone, um sie geladen zu sehen.",
+    "no_magazine": "Dieser Build hat kein Magazin für {{round}}, daher gibt es keine geladenen Werte.",
+    "switched": "Gewechselt zu {{round}}",
+    "left_out": "Nicht im Vergleich: {{weapons}}. Die Daten sagen nicht, wie geladen wird, daher ist kein geladenes Gewicht vergleichbar.",
+    "all_left_out": "Nichts zu vergleichen: Die Daten sagen nicht, wie {{weapons}} geladen wird. Schalte „Patronen beim Gewicht mitzählen“ aus, um ungeladene Waffen zu vergleichen.",
+    "none_for": "Keine geladenen Werte für {{weapons}}: Die Daten sagen nicht, wie geladen wird."
   },
   "results": {
     "optimization_status": "Optimierungsstatus",
@@ -248,6 +272,7 @@
     "table_items": "Gegenstände",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
+    "chart_ted_loaded": "TED (voll geladen)",
     "chart_price": "Preis",
     "pvp": "PvP",
     "pvp_season": "PvP-Saison",
@@ -365,6 +390,7 @@
     "ergo_desc": "In Escape from Tarkov bestimmt die Roh-Ergonomie direkt die Dauer der ADS-Animation (Zielen über Visier) und wie laut das Geräusch beim Anlegen ist.",
     "true_ergo_title": "TrueErgo Delta & Überschwingen (TED)",
     "true_ergo_desc_1": "TrueErgo verwendet das Waffengewicht W in kg und die effektive Ergonomie E. Das Modell sagt nur dann Überschwingen voraus, wenn diese strikte Ungleichung gilt; Gleichheit ist sicher:",
+    "true_ergo_rounds": "W ist das Gewicht der ungeladenen Waffe. Mit „Patronen beim Gewicht mitzählen“ enthält W auch ein volles Magazin und, falls vorhanden, die Patrone im Patronenlager. Dass das Spiel Patronen so mitzählt, stammt aus der Community; die Entwickler haben es nicht bestätigt.",
     "true_ergo_desc_2": "Das TrueErgo Delta ist die Differenz zwischen der effektiven Ergonomie und der Mindest-Ergonomie, die nötig ist, um Überschwingen zu verhindern. Die Einheit sind Ergonomiepunkte, nicht Kilogramm:",
     "ted_positive": "TED ≥ 0: Das Modell sagt kein Überschwingen voraus, auch nicht an der Grenze.",
     "ted_negative": "TED < 0: Das Modell sagt Überschwingen voraus.",
@@ -439,7 +465,7 @@
     "explore_frontier": "Ein Build liegt auf der <pareto>Pareto-Front</pareto>, wenn kein anderer bei einem Wert besser und bei den übrigen mindestens gleich gut ist. „{{optimize}}“ findet den Build, der am besten zu deinen Gewichtungen passt. „{{explore}}“ zeichnet die Front aus zwei Werten, für eine Waffe oder für mehrere im selben Diagramm.",
     "explore_limits": "Limits aus „{{optimize}}“ gelten auch in „{{explore}}“ und erscheinen dort als Tags, die du entfernen kannst. Klicke auf einen Punkt, um seinen Build zu sehen, oder nutze „{{openIn}}“, um damit weiterzuarbeiten.",
     "recovery_title": "Wenn kein Build passt",
-    "recovery_desc": "Passt kein Build, lockert „{{optimize}}“ jedes Limit einzeln und listet alle Einzeländerungen auf, mit denen du einen Build bekommst, zum Beispiel mehr Budget oder eine höhere Händlerstufe. Ein Klick übernimmt die Änderung und sucht neu. „{{gunsmith}}“ ändert nie die Anforderungen der Aufgabe. Dort wird nur probiert, was deinen Einkauf begrenzt: Flohmarkt, Händlerstufen, Tauschhandel und Spielerstufe.",
+    "recovery_desc": "Passt kein Build, lockert „{{optimize}}“ jedes Limit einzeln und listet alle Einzeländerungen auf, mit denen du einen Build bekommst, zum Beispiel mehr Budget oder eine höhere Händlerstufe. Ein Klick übernimmt die Änderung und sucht neu. „{{gunsmith}}“ ändert nie die Anforderungen der Aufgabe. Dort wird nur probiert, was deinen Einkauf begrenzt: Flohmarkt, Händlerstufen, Tauschhandel und Spielerstufe. Kannst du ein erforderliches Teil nicht kaufen, bieten beide Tabs auch an, es als vorhanden zu markieren.",
     "gunsmith_desc": "Der günstigste Build, der die Anforderungen der Aufgabe erfüllt, denn für bessere Werte gibt die Aufgabe nichts extra. Es gelten deine Einstellungen für Händler, Flohmarkt, Tauschhandel und Spielerstufe, aber nicht dein Budget und deine Teilefilter. Anforderungen, zu denen der Optimierer keine Daten hat, etwa die Größe im Inventar, werden aufgelistet, damit du sie im Spiel prüfst.",
     "glossary_engine_desc": "Die beiden exakten Solver. DP vergleicht Teil-Builds und beweist eine Lücke von 0. MILP übernimmt die Anfragen, die DP nicht kann, und beweist seine Antwort innerhalb einer kleinen Toleranz. Der Modus Schnell läuft immer auf MILP und liefert ein ungefähres Ergebnis.",
     "diagram": {
@@ -498,7 +524,7 @@
     "mods_title": "Teile auswählen",
     "mods_search_placeholder": "Teile nach Name suchen",
     "mod_category": "Teilekategorie",
-    "mods_hint": "Klicken zum Erzwingen · − zum Verbieten",
+    "mods_hint": "Klicken zum Erzwingen · − zum Verbieten · Tasche: habe ich",
     "mods_selected": "{{included}} erzwungen, {{excluded}} verboten",
     "mod_ban": "Dieses Teil verbieten",
     "mod_unban": "Nicht mehr verbieten",
@@ -510,7 +536,13 @@
     "mod_blocked": "Nicht kompatibel mit einem erzwungenen Teil",
     "mods_blocked_count": "{{count}} ausgeschlossen",
     "mod_group_other": "Sonstiges",
-    "change_weapon": "Ändern"
+    "change_weapon": "Ändern",
+    "mod_own": "Habe ich",
+    "mod_disown": "Habe ich nicht",
+    "mod_unsold": "Nicht kaufbar",
+    "mod_unsold_tooltip": "Mit deinen Einstellungen gibt es kein Angebot bei Händlern, im Tauschhandel oder auf dem Flohmarkt. Du kannst das Teil trotzdem nutzen, wenn du es hast oder ein Waffen-Preset es mitbringt.",
+    "owned_count": "Vorhanden ×{{count}}",
+    "owned_hint": "Klicke auf die Teile, die du hast"
   },
   "reasons": {
     "approximateModelInfeasible": "Der Modus Schnell hat keinen Build gefunden. Versuche den Modus Präzise.",
@@ -563,6 +595,7 @@
     "min_mag_capacity": "Min. Magazinkapazität auf {{value}} senken",
     "min_mag_capacity_off": "Min. Magazinkapazität ausschalten",
     "prevent_overswing": "„Überschwingen verhindern“ ausschalten",
+    "loaded_round": "Patronen beim Gewicht nicht mitzählen",
     "include_items": "Gesperrte Teile aufheben",
     "include_categories": "Erforderliche Teiletypen aufheben",
     "exclude_items": "Verbannte Teile aufheben",
@@ -571,7 +604,8 @@
     "trader_levels": "Händlerstufen erhöhen: {{traders}}",
     "barter_available": "Tauschhandel erlauben",
     "barter_exclude_dogtags": "Hundemarken-Tausch erlauben",
-    "player_level": "Spielerstufe auf {{value}} erhöhen"
+    "player_level": "Spielerstufe auf {{value}} erhöhen",
+    "owned_items": "Habe ich schon: {{parts}}"
   },
   "summary": {
     "flea_on": "Flohmarkt an",
@@ -580,6 +614,7 @@
     "traders_off": "Händler aus: {{count}}",
     "locked": "{{count}} erzwungen",
     "banned": "{{count}} verboten",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "{{count}} vorhanden"
   }
 }

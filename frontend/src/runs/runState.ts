@@ -68,6 +68,8 @@ export type ExploreTradeoff = 'price' | 'recoil' | 'ergo';
 export interface ExploreState {
   phase: 'idle' | 'running' | 'settled';
   weaponIds: string[];
+  /** Chosen, but not swept because nothing can be loaded into them. */
+  leftOutNames?: readonly string[];
   tradeoff: ExploreTradeoff;
   askedKey: string;
   runs: ExploreWeaponRun[];
@@ -76,7 +78,7 @@ export interface ExploreState {
 }
 
 export type ExploreEvent =
-  | { type: 'started'; weaponIds: string[]; tradeoff: ExploreTradeoff; askedKey: string }
+  | { type: 'started'; weaponIds: string[]; leftOutNames?: readonly string[]; tradeoff: ExploreTradeoff; askedKey: string }
   | { type: 'weaponStarted'; run: ExploreWeaponRun }
   | { type: 'weaponPatched'; index: number; patch: Partial<ExploreWeaponRun> }
   | { type: 'settled' };
@@ -92,7 +94,7 @@ export function showsExploreResults({ phase, runs, fromResults }: ExploreState):
 
 export function reduceExplore(state: ExploreState, event: ExploreEvent): ExploreState {
   switch (event.type) {
-    case 'started': return { phase: 'running', weaponIds: event.weaponIds, tradeoff: event.tradeoff, askedKey: event.askedKey, runs: [], fromResults: showsExploreResults(state) };
+    case 'started': return { phase: 'running', weaponIds: event.weaponIds, ...(event.leftOutNames?.length ? { leftOutNames: event.leftOutNames } : {}), tradeoff: event.tradeoff, askedKey: event.askedKey, runs: [], fromResults: showsExploreResults(state) };
     case 'weaponStarted': return { ...state, runs: [...state.runs, event.run] };
     case 'weaponPatched': return { ...state, runs: state.runs.map((run, i) => (i === event.index ? { ...run, ...event.patch } : run)) };
     case 'settled': return { ...state, phase: 'settled' };
@@ -138,6 +140,8 @@ export function reduceFloor(state: FloorState, event: FloorEvent): FloorState {
 
 export type SingleKind = 'optimize' | 'gunsmith';
 
+export type DiagnosedKind = SingleKind | 'explore';
+
 export interface DiagnosisState extends InfeasibleDiagnosis {
   running: boolean;
 }
@@ -147,10 +151,10 @@ export interface RunsState {
   /** The last Optimize answer with a build, for the weapon now selected: shown while a newer answer has none. */
   lastBuild: OptimizeResponse | null;
   /** What would give the current answer a build. `null` unless that answer has none and the settings are still the ones it was asked with. */
-  diagnosis: Record<SingleKind, DiagnosisState | null>;
+  diagnosis: Record<DiagnosedKind, DiagnosisState | null>;
   gunsmith: SingleRun;
   explore: ExploreState;
   floor: FloorState;
 }
 
-export const idleRuns: RunsState = { optimize: idleRun(), lastBuild: null, diagnosis: { optimize: null, gunsmith: null }, gunsmith: idleRun(), explore: idleExplore, floor: idleFloor };
+export const idleRuns: RunsState = { optimize: idleRun(), lastBuild: null, diagnosis: { optimize: null, gunsmith: null, explore: null }, gunsmith: idleRun(), explore: idleExplore, floor: idleFloor };

@@ -23,7 +23,11 @@
     "fast": "快速",
     "auto": "自动",
     "precise": "精确",
-    "solver_precision_tooltip": "自动：使用「精确」；仅当开启 TrueErgo 或防止过摆时，最大的武器改用「快速」（“属性权衡”仍用「精确」）。\n快速：速度快，结果为近似。\n精确：在时限内完成时，证明最优配装或证明无解。"
+    "solver_precision_tooltip": "自动：使用「精确」；仅当开启 TrueErgo 或防止过摆时，最大的武器改用「快速」（“属性权衡”仍用「精确」）。\n快速：速度快，结果为近似。\n精确：在时限内完成时，证明最优配装或证明无解。",
+    "required_unsold": "按当前设置买不到：{{name}}",
+    "owned_parts": "已有配件",
+    "owned_parts_hint": "不花钱，买不到的也能装。想装上枪，再点锁定。",
+    "owned_copies": "数量"
   },
   "advanced": {
     "title": "高级",
@@ -49,7 +53,8 @@
     "required_categories": "指定类别",
     "ready_description": "选一个枪匠任务，自动生成满足条件的配装方案。",
     "cannot_buy": "你目前还买不到这个任务需要的配件。",
-    "no_build": "以你当前的市场和商人设置，没有配装能通过这个任务。"
+    "no_build": "以你当前的市场和商人设置，没有配装能通过这个任务。",
+    "owned_hint": "这些配件不花钱，买不到的也能装。"
   },
   "explore": {
     "tradeoff_strategy": "侧重方向",
@@ -148,6 +153,25 @@
     "prevent_overswing_tooltip": "要求：\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\n等于阈值不算过摆。\nW 为公斤重量，E 为应用装备修正并限制在 0–100 的有效人机。\n此约束并不设置 7 kg 重量上限。",
     "equip_ergo_penalty": "防具/装备人机惩罚 (b)",
     "equip_ergo_penalty_tooltip": "装备总人机修正百分比，例如 −20% 表示 b = −0.20。\n先将原始人机限制到 0–100，再乘以 (1+b)，最后再次限制到 0–100。\n无论是否开启防过摆，TrueErgo 目标都会应用此修正。"
+  },
+  "ammo": {
+    "title": "弹药",
+    "placeholder": "选择子弹",
+    "help": "子弹有重量，枪越重越容易过摆。选好你要装的子弹后，结果会同时显示装满子弹时的数据：弹匣装满；如果枪膛能另装子弹，也一并计入。子弹只计入重量：不算购买费用，也不会出现在配件清单里。换枪时，优先用你上次为该口径选的子弹；没选过或装不了，就继续用当前的；当前的也装不了，就换成能用的最重的一种。",
+    "count": "按装满子弹计算",
+    "count_help": "开启后，真实人机 (TrueErgo) 和防止过摆都按装满所选子弹的重量计算，因此选弹匣时会把子弹重量一并考虑。使用弹匣的枪，找到的配装一定带有弹匣。",
+    "invite": "选好子弹，就能看到装满子弹时的过摆情况。",
+    "missing": "尚未选择 {{caliber}} 的子弹，因此仍按未装弹计算。",
+    "none": "数据中没有这把武器的装弹信息，因此只能显示未装弹的重量。",
+    "unloaded_title": "未装弹",
+    "loaded_title": "装满子弹（{{rounds}} 发 {{round}}）",
+    "loaded_title_one": "装满子弹（{{rounds}} 发 {{round}}）",
+    "result_invite": "以上为未装弹时的数据。在设置中的“弹药”处选择子弹，即可查看装满子弹时的数据。",
+    "no_magazine": "此配装没有能装 {{round}} 的弹匣，因此没有装满子弹时的数据。",
+    "switched": "已换成 {{round}}",
+    "left_out": "未参与对比：{{weapons}}。数据中没有装弹信息，无法按装满子弹比较。",
+    "all_left_out": "没有可对比的武器：数据中没有 {{weapons}} 的装弹信息。关闭“按装满子弹计算”，即可对比未装弹时的数据。",
+    "none_for": "{{weapons}} 没有装满子弹时的数据：数据中没有装弹信息。"
   },
   "results": {
     "optimization_status": "求解结果",
@@ -248,6 +272,7 @@
     "table_items": "配件列表",
     "chart_ergonomics": "人机",
     "chart_ted": "TED",
+    "chart_ted_loaded": "TED（装满子弹）",
     "chart_price": "价格",
     "pvp": "PvP",
     "pvp_season": "PvP 赛季",
@@ -319,7 +344,7 @@
     "acq_preset": "预设自带",
     "acq_preset_tooltip": "由基础预设自带，无额外费用。",
     "all_from_preset": "所有配件均来自基础预设",
-    "acq_owned": "已拥有",
+    "acq_owned": "已有",
     "acq_owned_tooltip": "取自你自己的库存，无需花费。",
     "owned_receiver": "使用你自己的{{name}}（无法购买）",
     "owned_receiver_short": "你自己的（无法购买）",
@@ -365,6 +390,7 @@
     "ergo_desc": "在《逃离塔科夫》中，枪械的裸人机工效直接决定点击右键到瞄准到位的动画时长（开镜速度），同时影响开镜时的呼吸声与抬枪噪音大小。",
     "true_ergo_title": "真实人机与过摆 (TrueErgo TED)",
     "true_ergo_desc_1": "TrueErgo 使用武器重量 W（kg）与有效人机 E 计算过摆。仅当下式严格成立时，模型判定过摆；等于阈值时不算过摆：",
+    "true_ergo_rounds": "W 是未装弹时的重量。开启“按装满子弹计算”后，W 还包括装满的弹匣，以及枪膛里的子弹（如果枪膛能另装子弹）。游戏这样计入子弹重量，是玩家社区的研究结论，游戏官方没有公开说明。",
     "true_ergo_desc_2": "真实人机差值 TED 是有效人机与防过摆所需最低人机的差，单位为人机点，而非公斤：",
     "ted_positive": "TED ≥ 0：模型判定无过摆（包含边界）。",
     "ted_negative": "TED < 0：模型判定存在过摆。",
@@ -393,7 +419,7 @@
     "barter_label": "以物易物：",
     "barter_desc": "根据所需兑换物品的跳蚤市场总价值折算为等效卢布成本。",
     "presets_title": "枪械预设拆解与机匣计价",
-    "presets_desc": "优化器会同时评估裸枪机匣和商人成枪预设。预设按其列出的数量免费提供自带配件；每个已安装的副本都作为独立配件显示，并标明来源（预设、已拥有或购买）。购物清单的合计就是真实花费。",
+    "presets_desc": "优化器会同时评估裸枪机匣和商人成枪预设。预设按其列出的数量免费提供自带配件；每个已安装的副本都作为独立配件显示，并标明来源（预设、已有或购买）。购物清单的合计就是真实花费。",
     "cache_title": "缓存与刷新",
     "cache_desc": "游戏数据在浏览器中保存 1 小时。游戏更新后，点击页面顶部的“{{refresh}}”（手机上在菜单中）即可清空缓存并下载最新数据。",
     "glossary_ted_title": "TED（真实人机差值）",
@@ -439,7 +465,7 @@
     "explore_frontier": "如果没有其他配装能在某项属性上更好、同时其余属性都不差，这个配装就在<pareto>帕累托前沿</pareto>上。“{{optimize}}”找出最符合你权重的那一个配装。“{{explore}}”画出两项属性之间的前沿，可以只看一把武器，也可以在同一张图上对比多把。",
     "explore_limits": "在“{{optimize}}”中设置的限制同样适用于“{{explore}}”，并显示为可移除的标签。点击曲线上的点可查看配装，也可以点“{{openIn}}”继续调整。",
     "recovery_title": "没有可行配装时",
-    "recovery_desc": "如果没有配装满足条件，“{{optimize}}”会逐个放宽每项限制，并列出所有只改一项就能得到配装的办法，例如提高预算或商人等级。点击一下即可应用并重新搜索。“{{gunsmith}}”不会改动任务要求，只尝试放宽购买条件：跳蚤市场、商人等级、以物换物和玩家等级。",
+    "recovery_desc": "如果没有配装满足条件，“{{optimize}}”会逐个放宽每项限制，并列出所有只改一项就能得到配装的办法，例如提高预算或商人等级。点击一下即可应用并重新搜索。“{{gunsmith}}”不会改动任务要求，只尝试放宽购买条件：跳蚤市场、商人等级、以物换物和玩家等级。如果必选的配件买不到，两个标签页都会提供把它标记为已有的选项。",
     "gunsmith_desc": "找出满足任务要求的最便宜配装，因为属性更好也没有额外奖励。它遵循你的商人、跳蚤市场、以物换物和玩家等级设置，但不使用你的预算和配件筛选。优化器没有数据的要求（例如占用格子大小）会列出来，由你在游戏中自行确认。",
     "glossary_engine_desc": "两个精确求解器。DP 逐一比较局部配装，证明间隙为 0。MILP 处理 DP 无法处理的请求，并在很小的容差内证明结果。快速模式始终由 MILP 运行，给出近似结果。",
     "diagram": {
@@ -498,7 +524,7 @@
     "mods_title": "选择配件",
     "mods_search_placeholder": "按名称搜索配件",
     "mod_category": "配件类别",
-    "mods_hint": "点击必选 · − 禁用",
+    "mods_hint": "点击必选 · − 禁用 · 背包标为已有",
     "mods_selected": "必选 {{included}}，禁用 {{excluded}}",
     "mod_ban": "禁用此配件",
     "mod_unban": "取消禁用",
@@ -510,7 +536,13 @@
     "mod_blocked": "与已必选的配件冲突",
     "mods_blocked_count": "已排除 {{count}}",
     "mod_group_other": "其他",
-    "change_weapon": "更换"
+    "change_weapon": "更换",
+    "mod_own": "我有这个",
+    "mod_disown": "取消“已有”",
+    "mod_unsold": "现在买不到",
+    "mod_unsold_tooltip": "按当前设置，商人、以物换物和跳蚤市场都买不到。你已经有它，或枪械预设自带它时，仍然可以用。",
+    "owned_count": "已有 ×{{count}}",
+    "owned_hint": "点击选出你有的配件"
   },
   "reasons": {
     "approximateModelInfeasible": "快速模式没有找到配装，可以试试精确模式。",
@@ -563,6 +595,7 @@
     "min_mag_capacity": "将最小弹匣容量降到 {{value}}",
     "min_mag_capacity_off": "关闭最小弹匣容量",
     "prevent_overswing": "关闭防止过摆",
+    "loaded_round": "按未装弹计算",
     "include_items": "清除锁定的配件",
     "include_categories": "清除必选的配件类型",
     "exclude_items": "清除禁用的配件",
@@ -571,7 +604,8 @@
     "trader_levels": "提高商人等级：{{traders}}",
     "barter_available": "允许以物换物",
     "barter_exclude_dogtags": "允许狗牌交易",
-    "player_level": "将玩家等级提高到 {{value}}"
+    "player_level": "将玩家等级提高到 {{value}}",
+    "owned_items": "我已有：{{parts}}"
   },
   "summary": {
     "flea_on": "跳蚤开",
@@ -580,6 +614,7 @@
     "traders_off": "已关闭商人：{{count}}",
     "locked": "必选 {{count}}",
     "banned": "禁用 {{count}}",
-    "seconds": "{{count}} 秒"
+    "seconds": "{{count}} 秒",
+    "owned": "已有 {{count}}"
   }
 }

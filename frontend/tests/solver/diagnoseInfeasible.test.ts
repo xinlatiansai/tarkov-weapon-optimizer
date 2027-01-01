@@ -8,7 +8,8 @@ import type { DiagnosisDeps } from '../../src/solver/diagnoseInfeasible';
 import { solveFast } from '../../src/solver/physical/solveFast';
 import { fixedGuard } from '../../src/solver/runtimeGuard';
 import { DEFAULT_TRADER_LEVELS } from '../../src/solver/types';
-import type { InfeasibleDiagnosis, ItemLookup, Relaxation, SolveParams } from '../../src/solver/types';
+import { loadGun } from '../../src/solver/loadedGun';
+import type { GunStats, InfeasibleDiagnosis, ItemLookup, ModStats, Relaxation, SolveParams } from '../../src/solver/types';
 import { barter, flea, gunWith, lookupOf, modWith, slot, trader, WEAPON } from '../physical/lpFixtures';
 
 const LEVELS = { ...DEFAULT_TRADER_LEVELS, prapor: 1, skier: 1 };
@@ -66,6 +67,19 @@ test('Min Magazine Capacity: the largest magazine that fits, or no minimum when 
   assert.deepEqual(await diagnose(paramsOf(oneOf({}, { plain: {} }), { minMagCapacity: 60 })), [{ kind: 'min_mag_capacity', value: 0 }]);
 });
 
+test('on a loaded gun the suggested capacity is one that takes the round, and the magazine a loaded gun must have is no limit to lower', async () => {
+  const round = { id: 'round', name: 'Round', short_name: 'Round', weight: 0.01, caliber: 'Test' };
+  const lookup = oneOf({}, { m30: { capacity: 30 }, m45: { capacity: 45 } });
+  (lookup[WEAPON].stats as GunStats).rounds = [round];
+  (lookup.m30.stats as ModStats).rounds = [round];
+  (lookup.m45.stats as ModStats).rounds = [{ ...round, id: 'another' }];
+  const loaded = paramsOf(loadGun(lookup, WEAPON, 'round'), { loadedRound: 'round' });
+  const kinds = async (minMagCapacity: number) => (await diagnose({ ...loaded, minMagCapacity })).filter(r => r.kind === 'min_mag_capacity');
+  assert.deepEqual(await kinds(40), [{ kind: 'min_mag_capacity', value: 30 }]);
+  const banned = await diagnose({ ...loaded, minMagCapacity: 1, excludeItems: ['m30'] });
+  assert.ok(banned.length > 0 && banned.every(r => r.kind !== 'min_mag_capacity'), JSON.stringify(banned));
+});
+
 test('Max Weight and Min Sighting Range (limits of a Gunsmith task) are measured too', async () => {
   const lookup = oneOf({ weight: 2 }, { light: { weight: 0.505, sighting: 300 }, heavy: { weight: 1.5, sighting: 800 } });
   assert.deepEqual(await diagnose(paramsOf(lookup, { maxWeight: 2 })), [{ kind: 'max_weight', value: 2.51 }]);
@@ -81,6 +95,30 @@ test('Prevent Overswing, locked and banned parts are offered as switches, each o
   assert.deepEqual(await diagnose(paramsOf(two, { includeCategories: [['cat-a'], ['cat-b']] })), [{ kind: 'include_categories' }]);
   assert.deepEqual(await diagnose(paramsOf(two, { excludeItems: ['a', 'b'] })), [{ kind: 'exclude_items' }]);
   assert.deepEqual(await diagnose(paramsOf(two, { excludeCategories: ['cat-a', 'cat-b'] })), [{ kind: 'exclude_categories' }]);
+});
+
+test('a required part nobody sells: having it is offered, and only for the parts the build takes from the player', async () => {
+  const lookup = lookupOf(
+    gunWith(WEAPON, { slots: [slot('optic', ['vudu', 'dot']), slot('grip', ['found', 'sold'])] }),
+    ['vudu', modWith('vudu', { offers: [trader('prapor', 4, 900)] })], ['dot', modWith('dot', {})],
+    ['found', modWith('found', { offers: [] })], ['sold', modWith('sold', {})]);
+  const params = paramsOf(lookup, { includeItems: ['vudu', 'found'], traderLevels: LEVELS });
+  assert.deepEqual(await diagnose(params), [{ kind: 'owned_items', ids: ['vudu', 'found'] }, { kind: 'include_items' }]);
+  assert.equal(await hasBuild({ ...params, ownedItems: ['vudu', 'found'] }), true);
+  assert.equal(await hasBuild({ ...params, ownedItems: ['vudu'] }), false);
+
+  assert.deepEqual(await diagnose({ ...params, ownedItems: ['found'] }),
+    [{ kind: 'owned_items', ids: ['vudu'] }, { kind: 'include_items' }, { kind: 'trader_levels', levels: { prapor: 4 } }]);
+  assert.deepEqual((await diagnoseInfeasible(params, liveGuard(), { limits: 'acquisition' })).relaxations, [{ kind: 'owned_items', ids: ['vudu', 'found'] }]);
+  assert.deepEqual((await diagnoseInfeasible(params, liveGuard(), { limits: 'ownership' })).relaxations, [{ kind: 'owned_items', ids: ['vudu', 'found'] }]);
+});
+
+test('having a part is not offered where it does not help: a conflict stays a conflict, and a part that is sold is not asked for', async () => {
+  const two = oneOf({}, { a: { offers: [] }, b: {} });
+  assert.deepEqual(await diagnose(paramsOf(two, { includeItems: ['a', 'b'] })), [{ kind: 'include_items' }]);
+  assert.deepEqual((await diagnoseInfeasible(paramsOf(two, { includeItems: ['a', 'b'] }), liveGuard(), { limits: 'ownership' })).relaxations, []);
+  const sold = oneOf({}, { a: { offers: [trader('prapor', 1, 9000)] } });
+  assert.deepEqual((await diagnose(paramsOf(sold, { includeItems: ['a'], maxPrice: 6000 }))).map(r => r.kind), ['max_price']);
 });
 
 test('Flea Market, barters, dogtag barters and player level', async () => {

@@ -23,7 +23,11 @@
     "fast": "Szybki",
     "auto": "Auto",
     "precise": "Precyzyjny",
-    "solver_precision_tooltip": "Auto: Precyzyjny, ale Szybki dla największych broni z włączonym TrueErgo lub „Zapobiegaj bezwładności celowania” (Analiza pozostaje przy Precyzyjnym).\nSzybki: szybki, ale przybliżony.\nPrecyzyjny: dowodzi najlepszego buildu albo że żaden nie istnieje, jeśli skończy na czas."
+    "solver_precision_tooltip": "Auto: Precyzyjny, ale Szybki dla największych broni z włączonym TrueErgo lub „Zapobiegaj bezwładności celowania” (Analiza pozostaje przy Precyzyjnym).\nSzybki: szybki, ale przybliżony.\nPrecyzyjny: dowodzi najlepszego buildu albo że żaden nie istnieje, jeśli skończy na czas.",
+    "required_unsold": "Przy twoich ustawieniach nie kupisz: {{name}}",
+    "owned_parts": "Części, które masz",
+    "owned_parts_hint": "Za darmo, nawet jeśli nie możesz ich kupić. Ustaw część jako wymaganą, aby trafiła na broń.",
+    "owned_copies": "Ile masz"
   },
   "advanced": {
     "title": "Zaawansowane",
@@ -49,7 +53,8 @@
     "required_categories": "Wymagane Kategorie",
     "ready_description": "Wybierz zadanie rusznikarza, aby wygenerować build",
     "cannot_buy": "Nie możesz jeszcze kupić części do tego zadania.",
-    "no_build": "Przy obecnych ustawieniach rynku i handlarzy żaden build nie spełnia tego zadania."
+    "no_build": "Przy obecnych ustawieniach rynku i handlarzy żaden build nie spełnia tego zadania.",
+    "owned_hint": "Te części są za darmo, nawet jeśli nie możesz ich kupić."
   },
   "explore": {
     "tradeoff_strategy": "Strategia Kompromisu",
@@ -148,6 +153,25 @@
     "prevent_overswing_tooltip": "Wymaga:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nRówność nie oznacza bezwładności.\nW to waga w kg; E to ergonomia z uwzględnieniem wyposażenia, ograniczona do 0–100.\nNie nakłada to limitu wagi 7 kg.",
     "equip_ergo_penalty": "Kara ergonomii wyposażenia (b)",
     "equip_ergo_penalty_tooltip": "Łączny modyfikator ergonomii wyposażenia: −20% oznacza b = −0.20.\nSurowa ergonomia jest ograniczana do 0–100, mnożona przez (1+b), a potem znowu ograniczana do 0–100.\nDziała w celu TrueErgo nawet przy wyłączonym „Zapobiegaj bezwładności celowania”."
+  },
+  "ammo": {
+    "title": "Amunicja",
+    "placeholder": "Wybierz nabój",
+    "help": "Naboje ważą, a cięższa broń szybciej wpada w bezwładność celowania. Wybierz nabój, a wyniki pokażą też w pełni załadowaną broń: pełny magazynek i nabój w komorze, jeśli broń go ma. Nabój dodaje tylko wagę: nic nie kosztuje i nie ma go na liście części. Po zmianie broni używany jest twój ostatni wybór dla kalibru, jeśli pasuje, potem obecny nabój, jeśli pasuje, a na końcu najcięższy pasujący.",
+    "count": "Licz naboje w wadze",
+    "count_help": "TrueErgo i „Zapobiegaj bezwładności celowania” używają wtedy wagi w pełni załadowanej broni, więc magazynki są porównywane razem z nabojami. Jeśli broń używa magazynka, zestaw zawsze go ma.",
+    "invite": "Wybierz nabój, aby zobaczyć bezwładność załadowanej broni.",
+    "missing": "Nie wybrano naboju dla {{caliber}}, więc broń nadal liczy się jako niezaładowana.",
+    "none": "Dane nie mówią, jak ładuje się tę broń, więc można pokazać tylko jej wagę bez naboi.",
+    "unloaded_title": "Bez naboi",
+    "loaded_title": "W pełni załadowana (naboje: {{rounds}}, {{round}})",
+    "loaded_title_one": "W pełni załadowana (naboje: {{rounds}}, {{round}})",
+    "result_invite": "To wartości dla broni bez naboi. Wybierz nabój w ustawieniach, w sekcji „Amunicja”, aby zobaczyć je dla załadowanej.",
+    "no_magazine": "Ten zestaw nie ma magazynka na {{round}}, więc nie ma wartości dla załadowanej broni.",
+    "switched": "Zmieniono na {{round}}",
+    "left_out": "Poza porównaniem: {{weapons}}. Dane nie mówią, jak się ją ładuje, więc nie da się porównać wagi z nabojami.",
+    "all_left_out": "Nie ma czego porównać: dane nie mówią, jak ładuje się {{weapons}}. Wyłącz „Licz naboje w wadze”, aby porównać niezaładowaną broń.",
+    "none_for": "Brak wartości z nabojami dla: {{weapons}}. Dane nie mówią, jak się ją ładuje."
   },
   "results": {
     "optimization_status": "Status Optymalizacji",
@@ -248,6 +272,7 @@
     "table_items": "Przedmioty",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
+    "chart_ted_loaded": "TED (z nabojami)",
     "chart_price": "Cena",
     "pvp": "PvP",
     "pvp_season": "PvP Sezon",
@@ -365,6 +390,7 @@
     "ergo_desc": "W Escape from Tarkov surowa ergonomia bezpośrednio wpływa na czas animacji celowania (ADS, Aim Down Sights) i głośność dźwięku przy przykładaniu broni do oka.",
     "true_ergo_title": "TrueErgo Delta i bezwładność (TED)",
     "true_ergo_desc_1": "TrueErgo używa wagi broni W w kg i efektywnej ergonomii E. Model przewiduje bezwładność tylko wtedy, gdy zachodzi ta ostra nierówność; równość jest bezpieczna:",
+    "true_ergo_rounds": "W to waga broni bez naboi. Przy włączonym „Licz naboje w wadze” W obejmuje też pełny magazynek i nabój w komorze, jeśli broń go ma. To, że gra tak liczy naboje, wynika z badań społeczności; twórcy tego nie potwierdzili.",
     "true_ergo_desc_2": "TrueErgo Delta to różnica między efektywną ergonomią a minimalną ergonomią potrzebną, by uniknąć bezwładności. Jednostką są punkty ergonomii, a nie kilogramy:",
     "ted_positive": "TED ≥ 0: model nie przewiduje bezwładności, także na granicy.",
     "ted_negative": "TED < 0: model przewiduje bezwładność.",
@@ -439,7 +465,7 @@
     "explore_frontier": "Build leży na <pareto>froncie Pareto</pareto>, gdy żaden inny nie jest lepszy w jednej statystyce i co najmniej tak samo dobry w pozostałych. Karta {{optimize}} znajduje build najlepiej pasujący do twoich wag. Karta {{explore}} rysuje front dwóch statystyk, dla jednej broni lub kilku na tym samym wykresie.",
     "explore_limits": "Limity z karty {{optimize}} obowiązują też na karcie {{explore}}, gdzie widać je jako etykiety, które możesz usunąć. Kliknij punkt, aby zobaczyć jego build, lub użyj „{{openIn}}”, aby pracować dalej od tego miejsca.",
     "recovery_title": "Gdy żaden build nie pasuje",
-    "recovery_desc": "Gdy żaden build nie pasuje, karta {{optimize}} luzuje każdy limit osobno i wymienia wszystkie pojedyncze zmiany, które dają build, na przykład większy budżet lub wyższy poziom handlarza. Jedno kliknięcie wprowadza zmianę i szuka ponownie. Karta {{gunsmith}} nigdy nie zmienia wymagań zadania. Sprawdza tylko to, co ogranicza zakupy: pchli targ, poziomy handlarzy, barter i poziom gracza.",
+    "recovery_desc": "Gdy żaden build nie pasuje, karta {{optimize}} luzuje każdy limit osobno i wymienia wszystkie pojedyncze zmiany, które dają build, na przykład większy budżet lub wyższy poziom handlarza. Jedno kliknięcie wprowadza zmianę i szuka ponownie. Karta {{gunsmith}} nigdy nie zmienia wymagań zadania. Sprawdza tylko to, co ogranicza zakupy: pchli targ, poziomy handlarzy, barter i poziom gracza. Jeśli wymaganej części nie da się kupić, obie karty mogą też zaproponować oznaczenie jej jako posiadanej.",
     "gunsmith_desc": "Najtańszy build, który spełnia wymagania zadania, bo za lepsze statystyki zadanie nie daje nic więcej. Uwzględnia ustawienia handlarzy, pchlego targu, barteru i poziomu gracza, ale nie budżet ani filtry części. Wymagania, do których optymalizator nie ma danych, na przykład rozmiar w ekwipunku, są wypisane do sprawdzenia w grze.",
     "glossary_engine_desc": "Dwa dokładne solwery. DP porównuje częściowe buildy i dowodzi luki 0. MILP przejmuje zapytania, których DP nie obsłuży, i dowodzi odpowiedzi z małą tolerancją. Tryb Szybki zawsze działa na MILP i daje przybliżony wynik.",
     "diagram": {
@@ -498,7 +524,7 @@
     "mods_title": "Wybierz części",
     "mods_search_placeholder": "Szukaj części po nazwie",
     "mod_category": "Kategoria części",
-    "mods_hint": "Kliknij, aby wymagać · −, aby zablokować",
+    "mods_hint": "Kliknij, aby wymagać · −, aby zablokować · torba, jeśli masz",
     "mods_selected": "Wymagane: {{included}}, zablokowane: {{excluded}}",
     "mod_ban": "Zablokuj tę część",
     "mod_unban": "Odblokuj",
@@ -510,7 +536,13 @@
     "mod_blocked": "Niezgodna z wymaganą częścią",
     "mods_blocked_count": "Wykluczone: {{count}}",
     "mod_group_other": "Inne",
-    "change_weapon": "Zmień"
+    "change_weapon": "Zmień",
+    "mod_own": "Mam to",
+    "mod_disown": "Nie mam tego",
+    "mod_unsold": "Nie do kupienia",
+    "mod_unsold_tooltip": "Przy obecnych ustawieniach nie ma oferty u handlarzy, w barterze ani na pchlim targu. Nadal możesz jej użyć, jeśli ją masz lub jest w presecie broni.",
+    "owned_count": "Posiadane ×{{count}}",
+    "owned_hint": "Kliknij części, które masz"
   },
   "reasons": {
     "approximateModelInfeasible": "Tryb Szybki nie znalazł buildu. Spróbuj trybu Precyzyjnego.",
@@ -563,6 +595,7 @@
     "min_mag_capacity": "Obniż min. pojemność magazynka do {{value}}",
     "min_mag_capacity_off": "Wyłącz min. pojemność magazynka",
     "prevent_overswing": "Wyłącz „Zapobiegaj bezwładności celowania”",
+    "loaded_round": "Nie licz naboi w wadze",
     "include_items": "Usuń zablokowane części",
     "include_categories": "Usuń wymagane typy części",
     "exclude_items": "Usuń zabronione części",
@@ -571,7 +604,8 @@
     "trader_levels": "Podnieś poziomy handlarzy: {{traders}}",
     "barter_available": "Zezwól na wymianę barterową",
     "barter_exclude_dogtags": "Zezwól na wymiany za nieśmiertelniki",
-    "player_level": "Podnieś poziom gracza do {{value}}"
+    "player_level": "Podnieś poziom gracza do {{value}}",
+    "owned_items": "Mam już: {{parts}}"
   },
   "summary": {
     "flea_on": "Pchli targ wł.",
@@ -580,6 +614,7 @@
     "traders_off": "Wyłączeni handlarze: {{count}}",
     "locked": "Wymagane: {{count}}",
     "banned": "Zablokowane: {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "Posiadane: {{count}}"
   }
 }

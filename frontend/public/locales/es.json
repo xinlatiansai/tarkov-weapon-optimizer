@@ -23,7 +23,11 @@
     "fast": "Rápido",
     "auto": "Auto",
     "precise": "Preciso",
-    "solver_precision_tooltip": "Auto: Preciso, pero Rápido para las armas más grandes con TrueErgo o Evitar sobregiro activados (Explorar sigue en Preciso).\nRápido: veloz pero aproximado.\nPreciso: demuestra el mejor build, o que no existe ninguno, si termina a tiempo."
+    "solver_precision_tooltip": "Auto: Preciso, pero Rápido para las armas más grandes con TrueErgo o Evitar sobregiro activados (Explorar sigue en Preciso).\nRápido: veloz pero aproximado.\nPreciso: demuestra el mejor build, o que no existe ninguno, si termina a tiempo.",
+    "required_unsold": "Con tus ajustes no puedes comprar: {{name}}",
+    "owned_parts": "Piezas que tienes",
+    "owned_parts_hint": "No cuestan nada, aunque no puedas comprarlas. Bloquea una para montarla en el arma.",
+    "owned_copies": "Cuántas tienes"
   },
   "advanced": {
     "title": "Avanzado",
@@ -49,7 +53,8 @@
     "required_categories": "Categorías Requeridas",
     "ready_description": "Selecciona una tarea de armero para generar una configuración",
     "cannot_buy": "Todavía no puedes comprar las piezas para esta tarea.",
-    "no_build": "Ningún build cumple esta tarea con tus ajustes actuales de mercado y comerciantes."
+    "no_build": "Ningún build cumple esta tarea con tus ajustes actuales de mercado y comerciantes.",
+    "owned_hint": "Estas piezas no cuestan nada, aunque no puedas comprarlas."
   },
   "explore": {
     "tradeoff_strategy": "Estrategia de Compensación",
@@ -148,6 +153,25 @@
     "prevent_overswing_tooltip": "Exige:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nLa igualdad no es sobregiro.\nW es el peso en kg; E es la ergonomía ajustada por el equipo, limitada a 0–100.\nEsto no impone un límite de peso de 7 kg.",
     "equip_ergo_penalty": "Penalización de equipo (b)",
     "equip_ergo_penalty_tooltip": "Modificador combinado de ergonomía del equipo: −20% significa b = −0.20.\nLa ergonomía bruta se limita a 0–100, se multiplica por (1+b) y se vuelve a limitar a 0–100.\nSe aplica al objetivo TrueErgo aunque Evitar sobregiro esté desactivado."
+  },
+  "ammo": {
+    "title": "Munición",
+    "placeholder": "Elige un cartucho",
+    "help": "Los cartuchos pesan, y un arma más pesada sobregira antes. Elige el cartucho que cargas y los resultados mostrarán también el arma totalmente cargada: el cargador lleno y, si el arma la tiene, la bala en la recámara. El cartucho solo suma peso: no cuesta nada ni aparece en la lista de piezas. Al cambiar de arma se usa tu última elección para el calibre si sirve; si no, el cartucho actual si sirve, y si no, el más pesado que sirva.",
+    "count": "Contar los cartuchos en el peso",
+    "count_help": "TrueErgo y «Evitar sobregiro» usan entonces el peso del arma totalmente cargada, así que los cargadores se comparan con su munición. Si el arma usa cargador, el montaje siempre lleva uno.",
+    "invite": "Elige un cartucho para ver el sobregiro con el arma cargada.",
+    "missing": "No hay cartucho elegido para {{caliber}}, así que las armas siguen contando como descargadas.",
+    "none": "Los datos no dicen cómo se carga esta arma, así que solo se puede mostrar su peso descargada.",
+    "unloaded_title": "Descargada",
+    "loaded_title": "Totalmente cargada ({{rounds}} cartuchos, {{round}})",
+    "loaded_title_one": "Totalmente cargada ({{rounds}} cartucho, {{round}})",
+    "result_invite": "Estos valores son con el arma descargada. Elige un cartucho en «Munición», en los ajustes, para verlos con el arma cargada.",
+    "no_magazine": "Este montaje no tiene cargador para {{round}}, así que no hay valores con el arma cargada.",
+    "switched": "Cambiado a {{round}}",
+    "left_out": "Fuera de la comparación: {{weapons}}. Los datos no dicen cómo se carga, así que no se puede comparar su peso cargada.",
+    "all_left_out": "Nada que comparar: los datos no dicen cómo se carga {{weapons}}. Desactiva «Contar los cartuchos en el peso» para comparar las armas descargadas.",
+    "none_for": "Sin valores con carga para {{weapons}}: los datos no dicen cómo se carga."
   },
   "results": {
     "optimization_status": "Estado de Optimización",
@@ -248,6 +272,7 @@
     "table_items": "Artículos",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
+    "chart_ted_loaded": "TED (arma cargada)",
     "chart_price": "Precio",
     "pvp": "PvP",
     "pvp_season": "Temporada PvP",
@@ -365,6 +390,7 @@
     "ergo_desc": "En Escape from Tarkov, la ergonomía bruta controla directamente la duración de la animación de apuntado (ADS, Aim Down Sights) y el volumen del sonido al apuntar.",
     "true_ergo_title": "TrueErgo Delta y sobregiro (TED)",
     "true_ergo_desc_1": "TrueErgo usa el peso del arma W en kg y la ergonomía efectiva E. El modelo predice sobregiro solo cuando se cumple esta desigualdad estricta; la igualdad es segura:",
+    "true_ergo_rounds": "W es el peso del arma descargada. Con «Contar los cartuchos en el peso», W incluye también el cargador lleno y, si el arma la tiene, la bala en la recámara. Que el juego cuente así los cartuchos procede de la comunidad; los desarrolladores no lo han confirmado.",
     "true_ergo_desc_2": "El TrueErgo Delta es la diferencia entre la ergonomía efectiva y la ergonomía mínima necesaria para evitar el sobregiro. Su unidad son puntos de ergonomía, no kilogramos:",
     "ted_positive": "TED ≥ 0: el modelo predice que no hay sobregiro, incluido el límite.",
     "ted_negative": "TED < 0: el modelo predice sobregiro.",
@@ -439,7 +465,7 @@
     "explore_frontier": "Un build está en la <pareto>frontera de Pareto</pareto> cuando ningún otro es mejor en una estadística y al menos igual de bueno en las demás. {{optimize}} encuentra el build que mejor se ajusta a tus pesos. {{explore}} dibuja la frontera de dos estadísticas, para un arma o para varias en el mismo gráfico.",
     "explore_limits": "Los límites que pones en {{optimize}} también se aplican en {{explore}}, donde aparecen como etiquetas que puedes quitar. Haz clic en un punto para ver su build, o usa «{{openIn}}» para seguir desde ahí.",
     "recovery_title": "Cuando ningún build encaja",
-    "recovery_desc": "Si ningún build encaja, {{optimize}} relaja cada límite por separado y enumera todos los cambios que por sí solos te dan un build, como subir el presupuesto o el nivel de un comerciante. Un clic aplica el cambio y busca de nuevo. {{gunsmith}} nunca toca los requisitos de la tarea. Solo prueba lo que limita tus compras: Mercadillo, niveles de comerciantes, intercambios y nivel de jugador.",
+    "recovery_desc": "Si ningún build encaja, {{optimize}} relaja cada límite por separado y enumera todos los cambios que por sí solos te dan un build, como subir el presupuesto o el nivel de un comerciante. Un clic aplica el cambio y busca de nuevo. {{gunsmith}} nunca toca los requisitos de la tarea. Solo prueba lo que limita tus compras: Mercadillo, niveles de comerciantes, intercambios y nivel de jugador. Si no puedes comprar una pieza obligatoria, ambas pestañas pueden ofrecerte marcarla como una que ya tienes.",
     "gunsmith_desc": "El build más barato que cumple los requisitos de la tarea, porque la tarea no da nada extra por mejores estadísticas. Respeta tus ajustes de comerciantes, Mercadillo, intercambios y nivel de jugador, pero no tu presupuesto ni tus filtros de piezas. Los requisitos sin datos en el optimizador, como el tamaño en el inventario, se muestran para que los compruebes en el juego.",
     "glossary_engine_desc": "Los dos solucionadores exactos. DP compara builds parciales y demuestra una brecha de 0. MILP se ocupa de las peticiones que DP no puede y demuestra su respuesta dentro de una pequeña tolerancia. El modo Rápido siempre usa MILP y da un resultado aproximado.",
     "diagram": {
@@ -498,7 +524,7 @@
     "mods_title": "Elegir piezas",
     "mods_search_placeholder": "Buscar piezas por nombre",
     "mod_category": "Categoría de pieza",
-    "mods_hint": "Clic para exigir · − para prohibir",
+    "mods_hint": "Clic para exigir · − para prohibir · bolsa si la tienes",
     "mods_selected": "{{included}} exigidas, {{excluded}} prohibidas",
     "mod_ban": "Prohibir esta pieza",
     "mod_unban": "Dejar de prohibir",
@@ -510,7 +536,13 @@
     "mod_blocked": "Incompatible con una pieza exigida",
     "mods_blocked_count": "{{count}} descartadas",
     "mod_group_other": "Otros",
-    "change_weapon": "Cambiar"
+    "change_weapon": "Cambiar",
+    "mod_own": "La tengo",
+    "mod_disown": "No la tengo",
+    "mod_unsold": "No la puedes comprar",
+    "mod_unsold_tooltip": "Con tus ajustes actuales no hay oferta de comerciantes, intercambios ni mercadillo. Aun así puedes usarla si la tienes o si viene con un preset del arma.",
+    "owned_count": "En tu alijo ×{{count}}",
+    "owned_hint": "Haz clic en las piezas que tienes"
   },
   "reasons": {
     "approximateModelInfeasible": "El modo Rápido no encontró ningún build. Prueba el modo Preciso.",
@@ -563,6 +595,7 @@
     "min_mag_capacity": "Bajar la capacidad mín. de cargador a {{value}}",
     "min_mag_capacity_off": "Desactivar la capacidad mín. de cargador",
     "prevent_overswing": "Desactivar «Evitar sobregiro»",
+    "loaded_round": "No contar los cartuchos en el peso",
     "include_items": "Quitar las piezas bloqueadas",
     "include_categories": "Quitar los tipos de pieza requeridos",
     "exclude_items": "Quitar las piezas prohibidas",
@@ -571,7 +604,8 @@
     "trader_levels": "Subir comerciantes: {{traders}}",
     "barter_available": "Permitir intercambios",
     "barter_exclude_dogtags": "Permitir trueques con chapas",
-    "player_level": "Subir el nivel de jugador a {{value}}"
+    "player_level": "Subir el nivel de jugador a {{value}}",
+    "owned_items": "Ya tengo: {{parts}}"
   },
   "summary": {
     "flea_on": "Mercadillo: sí",
@@ -580,6 +614,7 @@
     "traders_off": "Comerciantes desactivados: {{count}}",
     "locked": "Exigidas: {{count}}",
     "banned": "Prohibidas: {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "En tu alijo: {{count}}"
   }
 }

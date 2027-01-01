@@ -37,6 +37,7 @@ export function itemDetails(params: SolveParams, build: PhysicalBuild, stats: Ph
       short_name: (data.shortName as string | undefined) || undefined,
       price: occurrence?.price ?? 0,
       icon,
+      cutout: (data.baseImageLink ?? undefined) as string | undefined,
       image_large: large || undefined,
       source: occurrence?.offerSource ?? undefined,
       purchasable: ms.purchasable,
@@ -44,10 +45,10 @@ export function itemDetails(params: SolveParams, build: PhysicalBuild, stats: Ph
       ergonomics: ms.ergonomics || 0,
       recoil_modifier: ms.recoil_modifier || 0,
       accuracy_modifier: ms.accuracy_modifier || undefined,
-      weight: ms.weight || undefined,
+      weight: (ms.empty ?? ms).weight || undefined,
       category: ms.category || undefined,
       handbook_categories: ms.handbook_categories?.length ? ms.handbook_categories : undefined,
-      capacity: ms.capacity || undefined,
+      capacity: (ms.empty ?? ms).capacity || undefined,
       sighting_range: ms.sighting_range || undefined,
     };
     if (occurrence) {
@@ -59,7 +60,7 @@ export function itemDetails(params: SolveParams, build: PhysicalBuild, stats: Ph
       }
     }
     if (detail.weight != null || detail.ergonomics) {
-      detail.ted_delta = tedContribution(stats.rawErgonomics, stats.weight, detail.ergonomics || 0, detail.weight || 0, equip);
+      detail.ted_delta = tedContribution(stats.rawErgonomics, stats.weight, detail.ergonomics || 0, ms.weight || 0, equip);
     }
     details.push(detail);
   }
@@ -98,7 +99,7 @@ export function presetDetail(params: SolveParams, build: PhysicalBuild, stats: P
     default_ergo: wStats.default_ergonomics || undefined,
     default_recoil_v: wStats.default_recoil_v || undefined,
     default_recoil_h: wStats.default_recoil_h || undefined,
-    weight: wStats.weight || undefined,
+    weight: (wStats.empty ?? wStats).weight || undefined,
   };
   const basePrice = stats.basePrice ?? 0;
   if (build.base.kind === 'naked') {
@@ -113,6 +114,7 @@ export function presetDetail(params: SolveParams, build: PhysicalBuild, stats: P
       receiver_id: params.weaponId,
       items: [],
       icon: (data.iconLink ?? data.iconLinkFallback ?? wStats.default_preset_image) as string | undefined,
+      cutout: (data.baseImageLink ?? undefined) as string | undefined,
       image_large: (data.image512pxLink ?? data.imageLink ?? data.image8xLink) as string | undefined,
       source: seller?.source,
       trader_level: seller?.traderLevel,
@@ -133,6 +135,7 @@ export function presetDetail(params: SolveParams, build: PhysicalBuild, stats: P
     receiver_id: preset.receiver_id,
     items: mergeComponents(preset.items ?? []),
     icon: preset.image ?? undefined,
+    cutout: preset.image ?? undefined,
     image_large: preset.image ?? undefined,
     source: seller?.source ?? (preset.price_source && preset.price_source !== 'not_available' ? preset.price_source : undefined),
     trader_level: seller?.traderLevel,

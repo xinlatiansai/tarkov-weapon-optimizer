@@ -23,7 +23,11 @@
     "fast": "Rýchle",
     "auto": "Auto",
     "precise": "Presné",
-    "solver_precision_tooltip": "Auto: Presné, ale Rýchle pri najväčších zbraniach so zapnutým TrueErgo alebo Zabrániť prekmitu (Analýza zostáva na Presné).\nRýchle: rýchle, ale približné.\nPresné: dokáže najlepšiu zostavu, alebo že žiadna neexistuje, ak skončí včas."
+    "solver_precision_tooltip": "Auto: Presné, ale Rýchle pri najväčších zbraniach so zapnutým TrueErgo alebo Zabrániť prekmitu (Analýza zostáva na Presné).\nRýchle: rýchle, ale približné.\nPresné: dokáže najlepšiu zostavu, alebo že žiadna neexistuje, ak skončí včas.",
+    "required_unsold": "S vaším nastavením sa nedá kúpiť: {{name}}",
+    "owned_parts": "Diely, ktoré máte",
+    "owned_parts_hint": "Zadarmo, aj keď ich nemôžete kúpiť. Ak chcete diel na zbraň, zamknite ho.",
+    "owned_copies": "Koľko ich máte"
   },
   "advanced": {
     "title": "Pokročilé",
@@ -49,7 +53,8 @@
     "required_categories": "Vyžadované kategórie",
     "ready_description": "Vyberte úlohu gunsmithe pre vygenerovanie zostavy",
     "cannot_buy": "Diely na túto úlohu zatiaľ nemôžete kúpiť.",
-    "no_build": "S aktuálnymi nastaveniami trhu a obchodníkov túto úlohu nesplní žiadna zostava."
+    "no_build": "S aktuálnymi nastaveniami trhu a obchodníkov túto úlohu nesplní žiadna zostava.",
+    "owned_hint": "Tieto diely sú zadarmo, aj keď ich nemôžete kúpiť."
   },
   "explore": {
     "tradeoff_strategy": "Stratégia kompromisov",
@@ -148,6 +153,25 @@
     "prevent_overswing_tooltip": "Vyžaduje:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nRovnosť sa za prekmit nepovažuje.\nW je hmotnosť v kg; E je ergonómia upravená výstrojom a obmedzená na 0–100.\nNejde o limit hmotnosti 7 kg.",
     "equip_ergo_penalty": "Postih ergonómie výstroja (b)",
     "equip_ergo_penalty_tooltip": "Celkový modifikátor ergonómie výstroja: −20 % znamená b = −0,20.\nSurová ergonómia sa obmedzí na 0–100, vynásobí (1+b) a znova obmedzí na 0–100.\nPlatí pre cieľ TrueErgo, aj keď je Zabrániť prekmitu vypnuté."
+  },
+  "ammo": {
+    "title": "Munícia",
+    "placeholder": "Vyberte náboj",
+    "help": "Náboje niečo vážia a ťažšia zbraň prekmitne skôr. Vyberte náboj a výsledky ukážu aj plne nabitú zbraň: plný zásobník a náboj v komore, ak ho zbraň má. Náboj pridáva len hmotnosť: nič nestojí a nie je v zozname dielov. Pri zmene zbrane sa použije vaša posledná voľba pre daný kaliber, ak pasuje, inak súčasný náboj, ak pasuje, a inak najťažší náboj, ktorý pasuje.",
+    "count": "Počítať náboje do hmotnosti",
+    "count_help": "TrueErgo a „Zabrániť prekmitu mierenia“ potom používajú hmotnosť plne nabitej zbrane, takže sa zásobníky porovnávajú aj s nábojmi. Ak zbraň používa zásobník, zostava ho vždy má.",
+    "invite": "Vyberte náboj a uvidíte prekmit nabitej zbrane.",
+    "missing": "Pre {{caliber}} nie je vybraný náboj, takže sa zbrane stále počítajú ako nenabité.",
+    "none": "Dáta neuvádzajú, ako sa táto zbraň nabíja, takže možno ukázať len jej hmotnosť bez nábojov.",
+    "unloaded_title": "Nenabitá",
+    "loaded_title": "Plne nabitá (nábojov: {{rounds}}, {{round}})",
+    "loaded_title_one": "Plne nabitá (nábojov: {{rounds}}, {{round}})",
+    "result_invite": "Tieto hodnoty platia pre nenabitú zbraň. V nastaveniach v časti „Munícia“ vyberte náboj a uvidíte ich aj pre nabitú.",
+    "no_magazine": "Táto zostava nemá zásobník na {{round}}, takže hodnoty pre nabitú zbraň nie sú.",
+    "switched": "Zmenené na {{round}}",
+    "left_out": "Mimo porovnania: {{weapons}}. Dáta neuvádzajú, ako sa nabíja, takže hmotnosť s nábojmi nemožno porovnať.",
+    "all_left_out": "Nie je čo porovnať: dáta neuvádzajú, ako sa nabíja {{weapons}}. Vypnite „Počítať náboje do hmotnosti“ a porovnajte nenabité zbrane.",
+    "none_for": "Bez hodnôt s nábojmi: {{weapons}}. Dáta neuvádzajú, ako sa nabíja."
   },
   "results": {
     "optimization_status": "Stav optimalizácie",
@@ -248,6 +272,7 @@
     "table_items": "Položky",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
+    "chart_ted_loaded": "TED (nabitá zbraň)",
     "chart_price": "Cena",
     "pvp": "PvP",
     "pvp_season": "PvP sezóna",
@@ -365,6 +390,7 @@
     "ergo_desc": "V Escape from Tarkov surová ergonómia priamo určuje dĺžku animácie zamierenia (ADS, Aim Down Sights) a hlasitosť zvuku pri priložení zbrane.",
     "true_ergo_title": "TrueErgo Delta a prekmit (TED)",
     "true_ergo_desc_1": "TrueErgo používa hmotnosť zbrane W v kg a efektívnu ergonómiu E. Model predpovedá prekmit len vtedy, keď platí táto ostrá nerovnosť; rovnosť je bezpečná:",
+    "true_ergo_rounds": "W je hmotnosť nenabitej zbrane. So zapnutým „Počítať náboje do hmotnosti“ zahŕňa W aj plný zásobník a náboj v komore, ak ho zbraň má. Že hra náboje takto počíta, vychádza z výskumu komunity; vývojári to nepotvrdili.",
     "true_ergo_desc_2": "TrueErgo Delta je rozdiel medzi efektívnou ergonómiou a minimálnou ergonómiou potrebnou na zabránenie prekmitu. Jednotkou sú body ergonómie, nie kilogramy:",
     "ted_positive": "TED ≥ 0: Model nepredpovedá prekmit, vrátane hranice.",
     "ted_negative": "TED < 0: Model predpovedá prekmit.",
@@ -439,7 +465,7 @@
     "explore_frontier": "Zostava leží na <pareto>Paretovom fronte</pareto>, keď žiadna iná nie je v jednej vlastnosti lepšia a v ostatných aspoň rovnako dobrá. Karta {{optimize}} nájde zostavu, ktorá najlepšie zodpovedá vašim váham. Karta {{explore}} vykreslí front dvoch vlastností, pre jednu zbraň alebo pre viac zbraní v jednom grafe.",
     "explore_limits": "Limity z karty {{optimize}} platia aj na karte {{explore}}, kde sa zobrazujú ako štítky, ktoré môžete odobrať. Kliknutím na bod zobrazíte jeho zostavu, tlačidlom „{{openIn}}“ s ňou budete pokračovať.",
     "recovery_title": "Keď žiadna zostava nevyhovuje",
-    "recovery_desc": "Keď žiadna zostava nevyhovuje, karta {{optimize}} uvoľní každý limit zvlášť a vypíše všetky jednotlivé zmeny, ktoré vám zostavu dajú, napríklad vyšší rozpočet alebo úroveň obchodníka. Jedným kliknutím sa zmena použije a hľadanie sa spustí znova. Karta {{gunsmith}} nikdy nemení požiadavky úlohy. Skúša len to, čo obmedzuje nákup: blší trh, úrovne obchodníkov, výmenný obchod a úroveň hráča.",
+    "recovery_desc": "Keď žiadna zostava nevyhovuje, karta {{optimize}} uvoľní každý limit zvlášť a vypíše všetky jednotlivé zmeny, ktoré vám zostavu dajú, napríklad vyšší rozpočet alebo úroveň obchodníka. Jedným kliknutím sa zmena použije a hľadanie sa spustí znova. Karta {{gunsmith}} nikdy nemení požiadavky úlohy. Skúša len to, čo obmedzuje nákup: blší trh, úrovne obchodníkov, výmenný obchod a úroveň hráča. Ak sa vyžadovaný diel nedá kúpiť, obe karty môžu ponúknuť aj jeho označenie ako dielu, ktorý už máte.",
     "gunsmith_desc": "Najlacnejšia zostava, ktorá splní požiadavky úlohy, pretože za lepšie vlastnosti úloha nič navyše nedáva. Riadi sa vašimi nastaveniami obchodníkov, blšieho trhu, výmenného obchodu a úrovne hráča, ale nie rozpočtom ani filtrami dielov. Požiadavky, pre ktoré optimalizátor nemá údaje, napríklad veľkosť v inventári, sa vypíšu, aby ste ich overili v hre.",
     "glossary_engine_desc": "Dva presné riešiče. DP porovnáva čiastočné zostavy a dokazuje medzeru 0. MILP preberá požiadavky, ktoré DP nezvládne, a dokazuje odpoveď v malej tolerancii. Režim Rýchle vždy beží na MILP a dáva približný výsledok.",
     "diagram": {
@@ -498,7 +524,7 @@
     "mods_title": "Vybrať diely",
     "mods_search_placeholder": "Hľadať diely podľa názvu",
     "mod_category": "Kategória dielu",
-    "mods_hint": "Kliknutím vyžadovať · − zakázať",
+    "mods_hint": "Kliknutím vyžadovať · − zakázať · taška, ak ho máte",
     "mods_selected": "Vyžadované {{included}}, zakázané {{excluded}}",
     "mod_ban": "Zakázať tento diel",
     "mod_unban": "Zrušiť zákaz",
@@ -510,7 +536,13 @@
     "mod_blocked": "Nekompatibilné s dielom, ktorý vyžadujete",
     "mods_blocked_count": "Vylúčené {{count}}",
     "mod_group_other": "Ostatné",
-    "change_weapon": "Zmeniť"
+    "change_weapon": "Zmeniť",
+    "mod_own": "Mám ho",
+    "mod_disown": "Nemám ho",
+    "mod_unsold": "Teraz sa nedá kúpiť",
+    "mod_unsold_tooltip": "S aktuálnym nastavením ho neponúka žiadny obchodník, výmenný obchod ani blší trh. Použiť ho môžete, ak ho máte alebo je súčasťou presetu zbrane.",
+    "owned_count": "Vlastné ×{{count}}",
+    "owned_hint": "Kliknite na diely, ktoré máte"
   },
   "reasons": {
     "approximateModelInfeasible": "Režim Rýchle nenašiel žiadnu zostavu. Skúste Presné.",
@@ -563,6 +595,7 @@
     "min_mag_capacity": "Znížiť min. kapacitu zásobníka na {{value}}",
     "min_mag_capacity_off": "Vypnúť min. kapacitu zásobníka",
     "prevent_overswing": "Vypnúť „Zabrániť prekmitu mierenia“",
+    "loaded_round": "Nepočítať náboje do hmotnosti",
     "include_items": "Zrušiť zamknuté diely",
     "include_categories": "Zrušiť vyžadované typy dielov",
     "exclude_items": "Zrušiť zakázané diely",
@@ -571,7 +604,8 @@
     "trader_levels": "Zvýšiť úrovne obchodníkov: {{traders}}",
     "barter_available": "Povoliť výmenný obchod",
     "barter_exclude_dogtags": "Povoliť výmeny za psie známky",
-    "player_level": "Zvýšiť úroveň hráča na {{value}}"
+    "player_level": "Zvýšiť úroveň hráča na {{value}}",
+    "owned_items": "Už mám: {{parts}}"
   },
   "summary": {
     "flea_on": "Blší trh zap.",
@@ -580,6 +614,7 @@
     "traders_off": "Vypnutí obchodníci: {{count}}",
     "locked": "Vyžadované: {{count}}",
     "banned": "Zakázané: {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "Vlastné: {{count}}"
   }
 }

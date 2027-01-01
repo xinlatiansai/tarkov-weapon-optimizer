@@ -23,12 +23,15 @@ import { ModeTabs } from './components/common/ModeTabs'
 import { EmptyState } from './components/common/EmptyState'
 import type { RunAction } from './components/common/RunButton'
 import { keepKnownPicks } from './components/common/weaponPick'
+import { carryToOptimize, changeWeapons, clearRound, comparesLoaded, countedRounds, leftOutOf, loadOf, pickRound, roundGroupsOf, unloadable } from './components/common/roundPicks'
+import type { AmmoTab, WeaponsByTab } from './components/common/roundPicks'
 import { readSetup, SETUP_STORAGE_KEY } from './components/common/storedSetup'
 import type { StoredSetup } from './components/common/storedSetup'
-import { editRules, hasRules, NO_RULES, rulesThatApply } from './components/common/partRules'
+import { editRules, hasRules, NO_RULES, rulesThatApply, withCopies } from './components/common/partRules'
 import type { KnownParts, PartRules } from './components/common/partRules'
 import type { ExploreTradeoff } from './runs/runState'
 import { createRunLifecycle } from './runs/runLifecycle'
+import { unsoldPartIds } from './components/common/unsoldParts'
 import { OptimizePanel } from './components/optimize/OptimizePanel'
 import { OptimizeResult } from './components/optimize/OptimizeResult'
 import type { ControlPatch } from './components/optimize/relaxation'
@@ -186,6 +189,8 @@ const knownPartsOf = (mods: ModInfo[]): KnownParts => ({
   categoryIds: new Set(modCategoryOptionsFrom(mods).map(c => c.id)),
 })
 
+const NO_MODS: ModInfo[] = []
+
 function AppContent({
   themeId,
   onThemeChange,
@@ -228,13 +233,15 @@ function AppContent({
   const [useMOA, setUseMOA] = useState(stored.useMOA)
   const [preventOverswing, setPreventOverswing] = useState<boolean>(() => localStorage.getItem('preventOverswing') === 'true')
   const [equipErgoPenalty, setEquipErgoPenalty] = useState<number>(() => Number(localStorage.getItem('equipErgoPenalty') ?? 0))
+  const [countRounds, setCountRounds] = useState(stored.countRounds)
+  const [ammo, setAmmo] = useState(stored.ammo)
   const [maxMOA, setMaxMOA] = useState(stored.maxMOA)
   const [useExactMOAFloor, setUseExactMOAFloor] = useState<boolean>(() => localStorage.getItem('useExactMOAFloor') !== 'false')
   /** Raised by the Retry button: asks the floor again for an unchanged domain after a cancel or a failure. */
   const [floorRetry, setFloorRetry] = useState(0)
   const [rules, setRules] = useState<PartRules>(() => {
-    const { includedModIds, excludedModIds, includedCategories, excludedCategories } = stored
-    return { includedModIds, excludedModIds, includedCategories, excludedCategories }
+    const { includedModIds, excludedModIds, includedCategories, excludedCategories, ownedModIds } = stored
+    return { includedModIds, excludedModIds, includedCategories, excludedCategories, ownedModIds }
   })
   const [modSearch, setModSearch] = useState('')
   const [categorySearch, setCategorySearch] = useState('')
@@ -268,7 +275,7 @@ function AppContent({
   const [gunsmithTasks, setGunsmithTasks] = useState<GunsmithTask[]>([])
   const [gunsmithTasksSaved, setGunsmithTasksSaved] = useState(false)
   const [selectedTaskId, setSelectedTaskId] = useState(stored.gunsmithTaskId)
-  const [taskPartIcons, setTaskPartIcons] = useState<ReadonlyMap<string, string>>(new Map())
+  const [taskParts, setTaskParts] = useState<{ key: string; mods: ModInfo[] }>({ key: '', mods: [] })
   const modsRequestSeq = useRef(0)
   const optimizeResultRef = useRef<HTMLDivElement>(null)
   const [changelogOpen, setChangelogOpen] = useState<boolean | null>(viewLoader.reopened === 'changelog' ? true : null)
@@ -349,11 +356,11 @@ function AppContent({
     const setup: StoredSetup = {
       weaponId: selectedGunId, exploreIds: exploreWeaponIds, ergoWeight, recoilWeight, priceWeight, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity,
       useMOA, maxMOA, filterScope, ...rules, exploreTradeoff, exploreSteps, useExploreBudget,
-      exploreBudgetValue, gunsmithTaskId: selectedTaskId,
+      exploreBudgetValue, gunsmithTaskId: selectedTaskId, countRounds, ammo,
     }
     localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(setup))
   }, [selectedGunId, exploreWeaponIds, ergoWeight, recoilWeight, priceWeight, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useMOA, maxMOA, filterScope,
-    rules, exploreTradeoff, exploreSteps, useExploreBudget, exploreBudgetValue, selectedTaskId])
+    rules, exploreTradeoff, exploreSteps, useExploreBudget, exploreBudgetValue, selectedTaskId, countRounds, ammo])
   // Canonical theme list. Icon and text are kept apart so the same entry can
   // render as a full-width Select row (mobile sheet) and as a bare icon on the
   // header's compact trigger button.
@@ -422,6 +429,21 @@ function AppContent({
     return exploreWeaponIds.every(id => exploreModsByGun.has(id)) ? knownPartsOf(exploreFilterMods) : null
   }, [exploreComparing, optimizeKnown, exploreWeaponIds, exploreModsByGun, exploreFilterMods])
   const exploreRules = useMemo(() => rulesThatApply(rules, exploreKnown), [rules, exploreKnown])
+  const market = useMemo(
+    () => ({ traderLevels, playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags }),
+    [traderLevels, playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags],
+  )
+  const optimizeUnsold = useMemo(() => unsoldPartIds(availableMods, market), [availableMods, market])
+  const exploreUnsold = useMemo(() => unsoldPartIds(exploreFilterMods, market), [exploreFilterMods, market])
+
+  const optimizeAmmo = useMemo(() => roundGroupsOf(guns, [selectedGunId], ammo, 'optimize'), [guns, selectedGunId, ammo])
+  const exploreAmmo = useMemo(() => roundGroupsOf(guns, exploreWeaponIds, ammo, 'explore'), [guns, exploreWeaponIds, ammo])
+  const countsRounds = countRounds && (useTrueErgo || preventOverswing)
+  const loadedRound = countedRounds(optimizeAmmo, countsRounds).get(selectedGunId) ?? null
+  const exploreRounds = useMemo(() => countedRounds(exploreAmmo, countsRounds), [exploreAmmo, countsRounds])
+  const exploreUnloadable = useMemo(() => unloadable(guns, exploreWeaponIds), [guns, exploreWeaponIds])
+  const exploreLeftOut = leftOutOf(guns, exploreWeaponIds, comparesLoaded(exploreAmmo, countsRounds))
+  const comparedIds = exploreWeaponIds.filter(id => !exploreLeftOut.some(gun => gun.id === id))
 
   // The request domain of the current controls, shared by Optimize, Explore and the MOA floor. The floor is asked about the SAME hard constraints and
   // acquisition settings as Optimize (everything except the MOA cap it searches), not just the weapon id.
@@ -435,14 +457,10 @@ function AppContent({
     useTrueErgo,
     preventOverswing,
     equipErgoPenalty,
+    loadedRound,
     ...optimizeRules,
-    traderLevels,
-    playerLevel,
-    fleaAvailable,
-    barterAvailable,
-    barterExcludeDogtags,
-  }), [selectedGunId, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useTrueErgo, preventOverswing, equipErgoPenalty, optimizeRules,
-    traderLevels, playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags])
+    ...market,
+  }), [selectedGunId, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useTrueErgo, preventOverswing, equipErgoPenalty, loadedRound, optimizeRules, market])
   const exploreDomainState = useMemo<RequestDomainState>(() => ({ ...domainState, ...exploreRules }), [domainState, exploreRules])
   const floorRequest = useMemo(() => floorRequestOf(domainState), [domainState])
   const floorKey = floorRequestKey(floorRequest, gameMode, lang)
@@ -560,19 +578,30 @@ function AppContent({
   const effectiveMaxMOA = Math.max(maxMOA, moaRange.min)
   const selectedTask = gunsmithTasks.find(task => task.id === selectedTaskId)
   const taskWeaponId = selectedTask?.weapon_id
+  const ammoWeapons = useMemo<WeaponsByTab>(
+    () => ({ optimize: [selectedGunId], explore: exploreWeaponIds, gunsmith: taskWeaponId === undefined ? [] : [taskWeaponId] }),
+    [selectedGunId, exploreWeaponIds, taskWeaponId],
+  )
+  const taskPartsKey = `${taskWeaponId}|${dataKey}`
+  const taskMods = taskParts.key === taskPartsKey ? taskParts.mods : null
+  const gunsmithRules = useMemo(() => rulesThatApply(rules, taskMods && knownPartsOf(taskMods)), [rules, taskMods])
+  const gunsmithUnsold = useMemo(() => unsoldPartIds(taskMods ?? NO_MODS, market), [taskMods, market])
 
   useEffect(() => {
     if (!taskWeaponId || !dataReady) return
     let current = true
     getWeaponMods(taskWeaponId, gameMode, lang)
-      .then(({ mods }) => { if (current) setTaskPartIcons(new Map(mods.flatMap(({ id, icon }) => icon ? [[id, icon]] : []))) })
-      .catch(err => console.error('Failed to fetch the task part icons', err))
+      .then(({ mods }) => { if (current) setTaskParts({ key: taskPartsKey, mods }) })
+      .catch(err => console.error('Failed to fetch the parts of the task weapon', err))
     return () => { current = false }
-  }, [taskWeaponId, dataReady, gameMode, lang])
+  }, [taskWeaponId, taskPartsKey, dataReady, gameMode, lang])
 
   const askedMaxMOA = useMOA ? effectiveMaxMOA : null
   useEffect(() => runs.settingsAre('optimize', { ...floorRequest, max_moa: askedMaxMOA ?? undefined }), [runs, floorRequest, askedMaxMOA])
-  const sharedRequest = useMemo<SharedRequest>(() => ({ ...floorRequestOf(exploreDomainState), max_moa: askedMaxMOA ?? undefined }), [exploreDomainState, askedMaxMOA])
+  const sharedRequest = useMemo<SharedRequest>(() => {
+    const [loadedRound = null] = exploreRounds.values()
+    return { ...floorRequestOf({ ...exploreDomainState, loadedRound }), max_moa: askedMaxMOA ?? undefined }
+  }, [exploreDomainState, exploreRounds, askedMaxMOA])
 
   const optimizeRequestFor = (state: RequestDomainState, maxMoa: number | null) => optimizeRequestOf(state, {
     ergoWeight,
@@ -595,32 +624,36 @@ function AppContent({
 
   const editOptimizeRules = (patch: Partial<PartRules>) => setRules(prev => editRules(prev, optimizeRules, patch))
   const editExploreRules = (patch: Partial<PartRules>) => setRules(prev => editRules(prev, exploreRules, patch))
+  const editGunsmithRules = (patch: Partial<PartRules>) => setRules(prev => editRules(prev, gunsmithRules, patch))
 
-  const controlSetters: { [K in keyof ControlPatch]-?: (value: NonNullable<ControlPatch[K]>) => void } = {
+  const controlSettersFor = (edit: (patch: Partial<PartRules>) => void): { [K in keyof ControlPatch]-?: (value: NonNullable<ControlPatch[K]>) => void } => ({
     maxPrice: setMaxPrice,
     minErgo: setMinErgo,
     useMinMag: setUseMinMag,
     minMagCapacity: setMinMagCapacity,
     preventOverswing: setPreventOverswing,
-    includedModIds: ids => editOptimizeRules({ includedModIds: [...ids] }),
-    excludedModIds: ids => editOptimizeRules({ excludedModIds: [...ids] }),
-    includedCategories: ids => editOptimizeRules({ includedCategories: [...ids] }),
-    excludedCategories: ids => editOptimizeRules({ excludedCategories: [...ids] }),
+    loadedRound: () => setCountRounds(false),
+    includedModIds: ids => edit({ includedModIds: [...ids] }),
+    excludedModIds: ids => edit({ excludedModIds: [...ids] }),
+    includedCategories: ids => edit({ includedCategories: [...ids] }),
+    excludedCategories: ids => edit({ excludedCategories: [...ids] }),
+    ownedModIds: ids => edit({ ownedModIds: [...ids] }),
     traderLevels: setTraderLevels,
     playerLevel: setPlayerLevel,
     fleaAvailable: setFleaAvailable,
     barterAvailable: setBarterAvailable,
     barterExcludeDogtags: setBarterExcludeDogtags,
     maxMoa: setMaxMOA,
-  }
+  })
 
   // The new values reach the state on the next render, so the request is built from the patch itself.
-  const applyPatch = (patch: ControlPatch) => {
+  const applyPatch = (patch: ControlPatch, edit: (patch: Partial<PartRules>) => void) => {
+    const controlSetters = controlSettersFor(edit)
     for (const key of Object.keys(patch) as (keyof ControlPatch)[]) (controlSetters[key] as (value: unknown) => void)(patch[key])
   }
 
   const handleRelax = (patch: ControlPatch) => {
-    applyPatch(patch)
+    applyPatch(patch, editOptimizeRules)
     const { maxMoa = askedMaxMOA, ...domain } = patch
     optimizeWith({ ...domainState, ...domain }, maxMoa)
   }
@@ -633,24 +666,25 @@ function AppContent({
     setUseMinMag(false)
   }
 
+  const selectOptimizeGun = (id: string) => {
+    setSelectedGunId(id)
+    setAmmo(prev => changeWeapons(prev, 'optimize', guns, [selectedGunId], [id]))
+    clearOptimizeGunExtras()
+  }
+
   const handleExploreWeaponIdsChange = (ids: string[]) => {
     const next = [...new Set(ids.filter(Boolean))]
     setExploreWeaponIds(next)
+    setAmmo(prev => changeWeapons(prev, 'explore', guns, exploreWeaponIds, next))
     if (next.length === 0) return
     if (next.length === 1) {
-      if (next[0] !== selectedGunId) {
-        setSelectedGunId(next[0])
-        clearOptimizeGunExtras()
-      }
+      if (next[0] !== selectedGunId) selectOptimizeGun(next[0])
       return
     }
-    if (selectedGunId && !next.includes(selectedGunId)) {
-      setSelectedGunId(next[0])
-      clearOptimizeGunExtras()
-    }
+    if (selectedGunId && !next.includes(selectedGunId)) selectOptimizeGun(next[0])
   }
 
-  const exploreRequestFor = (id: string) => exploreRequestOf({ ...exploreDomainState, weaponId: id }, {
+  const exploreRequestFor = (id: string, round = exploreRounds.get(id) ?? null) => exploreRequestOf({ ...exploreDomainState, weaponId: id, loadedRound: round }, {
     ignore: exploreTradeoff,
     steps: exploreSteps,
     maxMoa: askedMaxMOA,
@@ -659,8 +693,8 @@ function AppContent({
     timeLimitSec,
     axisLimit: useExploreBudget ? exploreBudgetValue : null,
   })
-  // The requests of one sweep differ in the weapon only, so one key stands for all of them.
-  const exploreKey = askedKeyOf(exploreRequestFor(exploreWeaponIds.toSorted().join()), gameMode, lang)
+  // The requests of one sweep differ in the weapon and its round only, so one key stands for all of them.
+  const exploreKey = askedKeyOf(exploreRequestFor(comparedIds.toSorted().join(), exploreRounds.size > 0 ? [...new Set(exploreRounds.values())].sort().join() : null), gameMode, lang)
   const exploreStale = exploreRun.phase === 'settled' && exploreRun.askedKey !== exploreKey
   const shownExploreRun = useMemo(
     () => (exploreStale ? { ...exploreRun, runs: exploreRun.runs.map(run => ({ ...run, stale: true as const })) } : exploreRun),
@@ -669,11 +703,12 @@ function AppContent({
 
   const handleExplore = () => {
     void runs.explore({
-      weaponIds: exploreWeaponIds,
+      weaponIds: comparedIds,
+      leftOutNames: exploreLeftOut.map(gun => gun.name),
       tradeoff: exploreTradeoff,
       askedKey: exploreKey,
       weaponName: id => guns.find(g => g.id === id)?.name ?? id,
-      requestOf: exploreRequestFor,
+      requestOf: id => exploreRequestFor(id),
       gameMode,
       lang,
     })
@@ -690,6 +725,7 @@ function AppContent({
     exclude_items: () => editExploreRules({ excludedModIds: [] }),
     exclude_categories: () => editExploreRules({ excludedCategories: [] }),
     axis_limit: () => setUseExploreBudget(false),
+    loaded_round: () => setCountRounds(false),
     flea_available: () => setFleaAvailable(true),
     barter_available: () => setBarterAvailable(true),
   }
@@ -697,16 +733,19 @@ function AppContent({
   const handleOpenInOptimize = (build: OptimizeResponse, weaponId: string) => {
     const otherWeapon = weaponId !== '' && weaponId !== selectedGunId
     if (otherWeapon) handleGunChange(weaponId)
+    setAmmo(prev => carryToOptimize(prev, exploreAmmo, weaponId, optimizeAmmo))
+    const loadedRound = exploreRounds.get(weaponId) ?? null
     const otherMods = exploreModsByGun.get(weaponId)
-    const shownFor = otherWeapon ? optimizeRequestFor({ ...domainState, ...rulesThatApply(rules, otherMods ? knownPartsOf(otherMods) : null), weaponId, useMinMag: false }, null) : optimizeRequestFor(domainState, askedMaxMOA)
+    const shownFor = otherWeapon ? optimizeRequestFor({ ...domainState, ...rulesThatApply(rules, otherMods ? knownPartsOf(otherMods) : null), weaponId, loadedRound, useMinMag: false }, null) : optimizeRequestFor({ ...domainState, loadedRound }, askedMaxMOA)
     runs.showOptimizeBuild(withoutCurveProof(build), exploreStale ? exploreRun.askedKey : askedKeyOf(shownFor, gameMode, lang))
     flushSync(() => openTab('optimize'))
     optimizeResultRef.current?.scrollIntoView({ block: 'start' })
   }
 
+  const gunsmithDomainState = useMemo<RequestDomainState>(() => ({ ...domainState, ...gunsmithRules }), [domainState, gunsmithRules])
   const gunsmithRequest = useMemo(
-    () => (selectedTask ? gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, timeLimitSec) : null),
-    [domainState, selectedTask, allowRepeatedParts, timeLimitSec],
+    () => (selectedTask ? gunsmithRequestOf(gunsmithDomainState, selectedTask, allowRepeatedParts, timeLimitSec) : null),
+    [gunsmithDomainState, selectedTask, allowRepeatedParts, timeLimitSec],
   )
   useEffect(() => { if (gunsmithRequest) runs.settingsAre('gunsmith', gunsmithRequest) }, [runs, gunsmithRequest])
   const gunsmithStale = gunsmithRun.result !== null && gunsmithRequest !== null && gunsmithRun.result.askedKey !== askedKeyOf(gunsmithRequest, gameMode, lang)
@@ -716,15 +755,17 @@ function AppContent({
     void runs.run('gunsmith', () => gunsmithRequestOf(state, selectedTask, allowRepeatedParts, timeLimitSec), gameMode, () => languageOf(i18n.language).code, selectedTask)
   }
 
-  const handleGunsmithOptimize = () => gunsmithWith(domainState)
+  const handleGunsmithOptimize = () => gunsmithWith(gunsmithDomainState)
 
   const handleGunsmithRelax = (patch: ControlPatch) => {
-    applyPatch(patch)
-    gunsmithWith({ ...domainState, ...patch })
+    applyPatch(patch, editGunsmithRules)
+    gunsmithWith({ ...gunsmithDomainState, ...patch })
   }
 
   const handleTaskChange = (id: string) => {
     setSelectedTaskId(id)
+    const task = gunsmithTasks.find(candidate => candidate.id === id)
+    if (task) setAmmo(prev => changeWeapons(prev, 'gunsmith', guns, ammoWeapons.gunsmith, [task.weapon_id]))
     runs.clearGunsmithResult()
   }
 
@@ -738,6 +779,12 @@ function AppContent({
   const toggleExclude = useCallback((id: string) => {
     setRules(prev => ({ ...prev, excludedModIds: toggled(prev.excludedModIds, id), includedModIds: prev.includedModIds.filter(x => x !== id) }))
   }, [])
+
+  const toggleOwned = useCallback((id: string) => {
+    setRules(prev => ({ ...prev, ownedModIds: withCopies(prev.ownedModIds, id, prev.ownedModIds.includes(id) ? 0 : 1) }))
+  }, [])
+
+  const relaxationContextOf = (ownedModIds: string[], mods: ModInfo[]) => ({ traderLevels, ownedModIds, partName: (id: string) => mods.find(mod => mod.id === id)?.name ?? id })
 
   const copyToClipboard = (content: string) => {
     const successMsg = t('toast.copied')
@@ -820,9 +867,10 @@ function AppContent({
   const handleGunChange = (id: string) => {
     setPickerOpen(false)
     if (id === selectedGunId) return
-    setSelectedGunId(id)
-    setExploreWeaponIds(prev => prev.length <= 1 ? [id] : prev)
-    clearOptimizeGunExtras()
+    selectOptimizeGun(id)
+    if (exploreWeaponIds.length > 1) return
+    setExploreWeaponIds([id])
+    setAmmo(prev => changeWeapons(prev, 'explore', guns, exploreWeaponIds, [id]))
   }
 
   const openTab = (tab: string) => {
@@ -849,6 +897,8 @@ function AppContent({
     modCategoryOptions,
     onToggleModInclude: toggleLock,
     onToggleModExclude: toggleExclude,
+    onToggleModOwned: toggleOwned,
+    unsoldIds: optimizeUnsold,
     categorySearch,
     onCategorySearchChange: setCategorySearch,
     modSearch,
@@ -871,12 +921,18 @@ function AppContent({
     onTimeLimitSecChange: setTimeLimitSec,
   }
 
+  const taskAmmo = roundGroupsOf(guns, ammoWeapons.gunsmith, ammo, 'gunsmith')
+  const pickRoundIn = (tab: AmmoTab) => (caliber: string, roundId: string) => setAmmo(prev => pickRound(prev, tab, caliber, roundId, guns, ammoWeapons))
+  const onClearRound = () => setAmmo(clearRound)
+  const count = useTrueErgo || preventOverswing ? { checked: countRounds, onChange: setCountRounds } : undefined
+
   const rulePropsOf = (shown: PartRules, edit: (patch: Partial<PartRules>) => void) => ({
     ...shown,
     onIncludedCategoriesChange: (includedCategories: string[]) => edit({ includedCategories }),
     onExcludedCategoriesChange: (excludedCategories: string[]) => edit({ excludedCategories }),
     onIncludedModIdsChange: (includedModIds: string[]) => edit({ includedModIds }),
     onExcludedModIdsChange: (excludedModIds: string[]) => edit({ excludedModIds }),
+    onOwnedModIdsChange: (ownedModIds: string[]) => edit({ ownedModIds }),
   })
 
   const optimizeAction: RunAction = {
@@ -902,7 +958,7 @@ function AppContent({
     icon: <ExploreIcon />,
     running: exploreRun.phase === 'running',
     cancelling: exploreCtl.cancelling,
-    disabled: exploreWeaponIds.length === 0 || ((exploreComparing ? loadingExploreMods : loadingMods) && exploreKnown === null && hasRules(rules)),
+    disabled: comparedIds.length === 0 || ((exploreComparing ? loadingExploreMods : loadingMods) && exploreKnown === null && hasRules(rules)),
     onRun: handleExplore,
     onCancel: exploreCtl.cancel,
   }
@@ -947,6 +1003,7 @@ function AppContent({
               onPreventOverswingChange={setPreventOverswing}
               equipErgoPenalty={equipErgoPenalty}
               onEquipErgoPenaltyChange={setEquipErgoPenalty}
+              ammo={{ groups: optimizeAmmo, onPick: pickRoundIn('optimize'), onClear: onClearRound, count }}
               moaRange={moaRange}
               useExactMOAFloor={useExactMOAFloor}
               onUseExactMOAFloorChange={setUseExactMOAFloor}
@@ -963,12 +1020,13 @@ function AppContent({
               lastBuild={lastBuild}
               stale={optimizeStale}
               diagnosis={diagnosis.optimize}
-              traderLevels={traderLevels}
+              relaxationContext={relaxationContextOf(optimizeRules.ownedModIds, availableMods)}
               onRelax={handleRelax}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
               action={optimizeAction}
               onCopy={copyBuild}
+              load={loadOf(guns, optimizeAmmo, selectedGunId)}
               weaponId={selectedGunId}
               lockedIds={optimizeRules.includedModIds}
               excludedIds={optimizeRules.excludedModIds}
@@ -994,6 +1052,7 @@ function AppContent({
               {...commonPanelProps}
               {...rulePropsOf(exploreRules, editExploreRules)}
               availableMods={exploreFilterMods}
+              unsoldIds={exploreUnsold}
               // One weapon's slot graph says nothing about the others, so blocking
               // is only offered when the list is a single weapon's.
               modCompat={exploreComparing ? undefined : modCompat}
@@ -1004,6 +1063,7 @@ function AppContent({
               exploreTradeoff={exploreTradeoff}
               useTrueErgo={useTrueErgo}
               onUseTrueErgoChange={setUseTrueErgo}
+              ammo={{ groups: exploreAmmo, onPick: pickRoundIn('explore'), onClear: onClearRound, count, unloadableNames: exploreUnloadable.map(gun => gun.name) }}
               sharedRequest={sharedRequest}
               onClearLimit={id => recoverSetters[id]()}
               onExploreTradeoffChange={setExploreTradeoff}
@@ -1022,8 +1082,12 @@ function AppContent({
                 action={exploreAction}
                 weaponId={exploreWeaponIds[0]}
                 sharedRequest={sharedRequest}
+                loadOf={id => loadOf(guns, exploreAmmo, id)}
                 axisLimit={useExploreBudget ? { tradeoff: exploreTradeoff, value: exploreBudgetValue } : null}
                 onRecover={id => recoverSetters[id]()}
+                diagnosis={exploreStale ? null : diagnosis.explore}
+                relaxationContext={relaxationContextOf(exploreRules.ownedModIds, exploreFilterMods)}
+                onRelax={patch => applyPatch(patch, editExploreRules)}
                 onCopyBuild={copyWeaponBuild}
                 onOpenInOptimize={handleOpenInOptimize}
                 viewMode={viewMode}
@@ -1049,7 +1113,12 @@ function AppContent({
               onTaskChange={handleTaskChange}
               selectedTask={selectedTask}
               caliber={guns.find(g => g.id === taskWeaponId)?.caliber ?? ''}
-              partIcons={taskPartIcons}
+              parts={taskMods ?? NO_MODS}
+              ownedModIds={gunsmithRules.ownedModIds}
+              onOwnedModIdsChange={ownedModIds => editGunsmithRules({ ownedModIds })}
+              onToggleModOwned={toggleOwned}
+              unsoldIds={gunsmithUnsold}
+              ammo={{ groups: taskAmmo, onPick: pickRoundIn('gunsmith'), onClear: onClearRound }}
               fleaAvailable={fleaAvailable}
               onFleaChange={setFleaAvailable}
               barterAvailable={barterAvailable}
@@ -1067,12 +1136,13 @@ function AppContent({
               run={gunsmithRun}
               stale={gunsmithStale}
               diagnosis={diagnosis.gunsmith}
-              traderLevels={traderLevels}
+              relaxationContext={relaxationContextOf(gunsmithRules.ownedModIds, taskMods ?? NO_MODS)}
               onRelax={handleGunsmithRelax}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
               action={gunsmithAction}
               onCopy={copyGunsmithBuild}
+              load={taskWeaponId === undefined ? undefined : loadOf(guns, taskAmmo, taskWeaponId)}
             />
           }
         />

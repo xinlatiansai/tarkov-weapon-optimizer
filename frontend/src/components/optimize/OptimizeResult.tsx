@@ -2,15 +2,14 @@ import { useTranslation } from 'react-i18next'
 import { HistoryIcon, OptimizeIcon } from '../icons'
 import { Tag } from 'antd'
 import { EmptyState } from '../common/EmptyState'
-import { BuildSummary } from '../common/BuildSummary'
+import { BuildSummary, type LoadProps } from '../common/BuildSummary'
 import { BuildView } from '../common/BuildView'
 import { FailureCard, ResultStatusCard } from '../common/ResultStatus'
 import type { RunAction } from '../common/RunButton'
 import type { OptimizeResponse } from '../../api/client'
 import type { DiagnosisState, SingleRun } from '../../runs/runState'
-import type { TraderLevels } from '../../solver/types'
 import { InfeasibleHelp } from './InfeasibleHelp'
-import type { ControlPatch } from './relaxation'
+import type { ControlPatch, RelaxationContext } from './relaxation'
 import { authorityOf } from '../common/resultView'
 import type { ManifestView } from '../common/manifestView'
 
@@ -21,12 +20,13 @@ interface OptimizeResultProps {
   /** The last build of this weapon, shown while the newest answer has none. */
   lastBuild: OptimizeResponse | null
   diagnosis: DiagnosisState | null
-  traderLevels: TraderLevels
+  relaxationContext: RelaxationContext
   onRelax: (patch: ControlPatch) => void
   viewMode: ManifestView
   onViewModeChange: (v: ManifestView) => void
   action: RunAction
   onCopy: () => void
+  load?: Pick<LoadProps, 'round'>
   weaponId?: string
   lockedIds?: string[]
   excludedIds?: string[]
@@ -35,7 +35,7 @@ interface OptimizeResultProps {
   showTed?: boolean
 }
 
-export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, action, onCopy, weaponId, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
+export function OptimizeResult({ run, stale, lastBuild, diagnosis, relaxationContext, onRelax, viewMode, onViewModeChange, action, onCopy, load, weaponId, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const result = run.result?.response
@@ -58,7 +58,7 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
         stale={stale}
         action={action}
       />
-      {diagnosis && <InfeasibleHelp diagnosis={diagnosis} traderLevels={traderLevels} onRelax={onRelax} />}
+      {diagnosis && <InfeasibleHelp diagnosis={diagnosis} context={relaxationContext} onRelax={onRelax} />}
       {build && stats && (
         <section className="canvas-fill" aria-label={isPrevious ? t('results.previous_build') : undefined}>
           {isPrevious && (
@@ -77,6 +77,7 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
               moa={stats.moa}
               trueErgoDelta={stats.true_ergo_delta}
               overswingPct={stats.overswing_pct}
+              load={load && { ...load, parts: build.selected_items, stats }}
             />
             <BuildView result={build} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={weaponId} lockedIds={lockedIds} excludedIds={excludedIds} onToggleLock={onToggleLock} onToggleExclude={onToggleExclude} showTed={showTed} />
           </div>

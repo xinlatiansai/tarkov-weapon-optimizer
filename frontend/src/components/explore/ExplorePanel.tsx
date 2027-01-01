@@ -3,6 +3,7 @@ import { InputNumber, Select, Slider, Typography } from 'antd'
 import { CloseIcon } from '../icons'
 import { stepperIcons } from '../icons/antdIcons'
 import { WeaponSelector } from '../common/WeaponSelector'
+import { AmmoPicker, type AmmoPickerProps } from '../common/AmmoPicker'
 import { ModFilter } from '../common/ModFilter'
 import { LevelConfig } from '../common/LevelConfig'
 import { AdvancedOptions } from '../common/AdvancedOptions'
@@ -46,6 +47,7 @@ interface ExplorePanelProps {
   /** TrueErgo is on: the two ergonomics curves sweep TED. */
   useTrueErgo: boolean
   onUseTrueErgoChange: (v: boolean) => void
+  ammo: AmmoPickerProps
   sharedRequest: SharedRequest
   onClearLimit: (id: InheritedLimitId) => void
   exploreSteps: number
@@ -75,6 +77,10 @@ interface ExplorePanelProps {
   onExcludedModIdsChange: (v: string[]) => void
   onToggleModInclude: (id: string) => void
   onToggleModExclude: (id: string) => void
+  ownedModIds: string[]
+  onOwnedModIdsChange: (v: string[]) => void
+  onToggleModOwned: (id: string) => void
+  unsoldIds: ReadonlySet<string>
   categorySearch: string
   onCategorySearchChange: (v: string) => void
   modSearch: string
@@ -148,6 +154,7 @@ export function ExplorePanel(props: ExplorePanelProps) {
           {props.useTrueErgo && props.exploreTradeoff !== 'ergo' && (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('explore.ted_axis_hint')}</Typography.Text>
           )}
+          <AmmoPicker {...props.ammo} />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -208,6 +215,10 @@ export function ExplorePanel(props: ExplorePanelProps) {
         onExcludedModIdsChange={props.onExcludedModIdsChange}
         onToggleModInclude={props.onToggleModInclude}
         onToggleModExclude={props.onToggleModExclude}
+        ownedModIds={props.ownedModIds}
+        onOwnedModIdsChange={props.onOwnedModIdsChange}
+        onToggleModOwned={props.onToggleModOwned}
+        unsoldIds={props.unsoldIds}
         categorySearch={props.categorySearch}
         onCategorySearchChange={props.onCategorySearchChange}
         modSearch={props.modSearch}

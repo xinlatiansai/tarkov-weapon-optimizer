@@ -445,6 +445,21 @@ test('getWeaponMods gives the short name of a part, and none when the source has
   assert.deepEqual(mods.map(m => [m.id, m.short_name]), [['a', 'A-short'], ['b', undefined]]);
 });
 
+test('getWeaponMods lists a part nobody sells, and gives every offer of a part with the level its flea offers ask for', async () => {
+  const offers = [{ price: 900, source: 'peacekeeper', vendor_name: 'Peacekeeper', vendor_normalized: 'peacekeeper', trader_level: 4 }];
+  const h = harness();
+  const sold = mod('a');
+  Object.assign(sold.stats, { offers, min_level_flea: 25 });
+  const unsold = mod('b');
+  Object.assign(unsold.stats, { offers: [], purchasable: false });
+  h.setState({ ...makeState(1), itemLookup: lookupOf(gun(WEAPON, { slots: [slot('s', ['a', 'b'])] }), ['a', sold], ['b', unsold]) });
+  h.receive(simple('getWeaponMods', 1, { weaponId: WEAPON }));
+  await h.idle();
+  const { mods } = h.resultOf(1) as { mods: { id: string; offers: unknown; min_level_flea: number }[] };
+  assert.deepEqual(mods.map(m => [m.id, m.offers]), [['a', offers], ['b', []]]);
+  assert.equal(mods[0].min_level_flea, 25);
+});
+
 test('getInfo lists the fire modes of each weapon, fastest first, for every fireModes list tarkov.dev has', async () => {
   const live: [name: string, fireModes: unknown, expected: string[]][] = [
     ['M4A1', ['single', 'fullauto'], ['fullauto', 'single']],
@@ -472,16 +487,17 @@ test('getInfo lists the fire modes of each weapon, fastest first, for every fire
 
 test('getInfo gives each weapon the square icon of its assembled default preset, then its own, then the wide picture', async () => {
   const guns = [
-    { id: 'preset', name: 'preset', iconLink: 'receiver-icon', properties: { defaultPreset: { iconLink: 'preset-icon', image512pxLink: 'preset-512' } } },
-    { id: 'own', name: 'own', iconLink: 'own-icon', image512pxLink: 'own-512', properties: {} },
+    { id: 'preset', name: 'preset', iconLink: 'receiver-icon', properties: { defaultPreset: { iconLink: 'preset-icon', image512pxLink: 'preset-512', baseImageLink: 'preset-cutout' } } },
+    { id: 'own', name: 'own', iconLink: 'own-icon', image512pxLink: 'own-512', baseImageLink: 'own-cutout', properties: {} },
     { id: 'wide', name: 'wide', image512pxLink: 'wide-512', properties: {} },
   ];
   const h = harness();
   h.setState({ ...makeState(1), guns });
   h.receive(simple('getInfo', 1));
   await h.idle();
-  const result = h.resultOf(1) as { guns: { name: string; icon: string }[] };
+  const result = h.resultOf(1) as { guns: { name: string; icon: string; cutout?: string }[] };
   assert.deepEqual(Object.fromEntries(result.guns.map(g => [g.name, g.icon])), { preset: 'preset-icon', own: 'own-icon', wide: 'wide-512' });
+  assert.deepEqual(result.guns.map(g => g.cutout), ['own-cutout', 'preset-cutout', undefined]);
 });
 
 test('getInfo closes up the spaced-out class names of tarkov.dev and leaves the others alone', async () => {

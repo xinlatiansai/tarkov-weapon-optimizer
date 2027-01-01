@@ -23,7 +23,11 @@
     "fast": "Hızlı",
     "auto": "Oto",
     "precise": "Hassas",
-    "solver_precision_tooltip": "Oto: Hassas; ancak TrueErgo veya Nişan Sapmasını Önle açıkken en büyük silahlarda Hızlı (Analiz, Hassas modda kalır).\nHızlı: çabuk ama yaklaşık.\nHassas: zamanında biterse en iyi build'i ya da hiç build olmadığını kanıtlar."
+    "solver_precision_tooltip": "Oto: Hassas; ancak TrueErgo veya Nişan Sapmasını Önle açıkken en büyük silahlarda Hızlı (Analiz, Hassas modda kalır).\nHızlı: çabuk ama yaklaşık.\nHassas: zamanında biterse en iyi build'i ya da hiç build olmadığını kanıtlar.",
+    "required_unsold": "Ayarlarınızla satın alınamıyor: {{name}}",
+    "owned_parts": "Sizde olan parçalar",
+    "owned_parts_hint": "Satın alamasanız bile ücretsizdir. Silaha takmak için parçayı kilitleyin.",
+    "owned_copies": "Sizde kaç tane var"
   },
   "advanced": {
     "title": "Gelişmiş",
@@ -49,7 +53,8 @@
     "required_categories": "Gerekli Kategoriler",
     "ready_description": "Bir build oluşturmak için silah ustası görevi seçin",
     "cannot_buy": "Bu görevin parçalarını henüz satın alamazsınız.",
-    "no_build": "Mevcut pazar ve tüccar ayarlarınızla bu görevi karşılayan build yok."
+    "no_build": "Mevcut pazar ve tüccar ayarlarınızla bu görevi karşılayan build yok.",
+    "owned_hint": "Bu parçalar, satın alamasanız bile ücretsizdir."
   },
   "explore": {
     "tradeoff_strategy": "Ödünleşim Stratejisi",
@@ -148,6 +153,25 @@
     "prevent_overswing_tooltip": "Koşul:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nEşitlik aşırı sallanma sayılmaz.\nW kg cinsinden ağırlık; E ekipmanla düzeltilmiş ve 0–100 aralığına sınırlanmış ergonomidir.\nBu, 7 kg'lık bir ağırlık sınırı koymaz.",
     "equip_ergo_penalty": "Ekipman Ergonomi Cezası (b)",
     "equip_ergo_penalty_tooltip": "Toplam ekipman ergonomi değiştiricisi: −%20, b = −0.20 demektir.\nHam ergonomi 0–100 aralığına sınırlanır, (1+b) ile çarpılır, sonra yeniden 0–100 aralığına sınırlanır.\nNişan Sapmasını Önle kapalı olsa bile TrueErgo hedefine uygulanır."
+  },
+  "ammo": {
+    "title": "Mühimmat",
+    "placeholder": "Mermi seç",
+    "help": "Mermilerin ağırlığı vardır ve daha ağır bir silah daha erken sallanır. Kullandığın mermiyi seç; sonuçlar silahı tam dolu haliyle de gösterir: dolu şarjör ve silahta varsa namludaki mermi. Mermi yalnızca ağırlık ekler: ücreti yoktur ve parça listesinde yer almaz. Silah değiştirdiğinde önce o kalibre için son seçimin kullanılır; uymuyorsa şu anki mermi, o da uymuyorsa uyan en ağır mermi.",
+    "count": "Mermileri ağırlığa kat",
+    "count_help": "Açıkken TrueErgo ve “Nişan Sapmasını Önle”, tam dolu silahın ağırlığını kullanır; şarjörler mermileriyle birlikte karşılaştırılır. Silah şarjör kullanıyorsa dizilimde her zaman bir şarjör bulunur.",
+    "invite": "Dolu silahta aşırı sallanmayı görmek için bir mermi seç.",
+    "missing": "{{caliber}} için mermi seçilmedi, bu yüzden silahlar hâlâ boş sayılıyor.",
+    "none": "Veriler bu silahın nasıl doldurulduğunu söylemiyor, bu yüzden yalnızca boş ağırlığı gösterilebilir.",
+    "unloaded_title": "Boş silah",
+    "loaded_title": "Tam dolu ({{rounds}} mermi, {{round}})",
+    "loaded_title_one": "Tam dolu ({{rounds}} mermi, {{round}})",
+    "result_invite": "Bu değerler boş silah içindir. Dolu silahla görmek için ayarlardaki “Mühimmat” bölümünden bir mermi seç.",
+    "no_magazine": "Bu dizilimde {{round}} alan bir şarjör yok, bu yüzden dolu silah değerleri yok.",
+    "switched": "{{round}} seçildi (otomatik)",
+    "left_out": "Karşılaştırma dışı: {{weapons}}. Veriler nasıl doldurulduğunu söylemiyor, bu yüzden dolu ağırlık karşılaştırılamaz.",
+    "all_left_out": "Karşılaştırılacak silah yok: veriler {{weapons}} için nasıl doldurulduğunu söylemiyor. Boş silahları karşılaştırmak için “Mermileri ağırlığa kat” seçeneğini kapat.",
+    "none_for": "{{weapons}} için dolu değerler yok: veriler nasıl doldurulduğunu söylemiyor."
   },
   "results": {
     "optimization_status": "Optimizasyon Durumu",
@@ -248,6 +272,7 @@
     "table_items": "Öğeler",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
+    "chart_ted_loaded": "TED (dolu silah)",
     "chart_price": "Fiyat",
     "pvp": "PvP",
     "pvp_season": "PvP Sezon",
@@ -365,6 +390,7 @@
     "ergo_desc": "Escape from Tarkov'da ham Ergonomi, ADS (nişangahtan nişan alma) animasyonunun süresini ve nişan alırken çıkan sesin yüksekliğini doğrudan belirler.",
     "true_ergo_title": "TrueErgo Delta ve Aşırı Sallanma (TED)",
     "true_ergo_desc_1": "TrueErgo, kg cinsinden silah ağırlığı W'yi ve efektif ergonomi E'yi kullanır. Model yalnızca bu kesin eşitsizlik sağlandığında aşırı sallanma öngörür; eşitlik güvenlidir:",
+    "true_ergo_rounds": "W, boş silahın ağırlığıdır. “Mermileri ağırlığa kat” açıkken W, dolu şarjörü ve silahta varsa namludaki mermiyi de içerir. Oyunun mermileri böyle saydığı bilgisi topluluk araştırmalarına dayanır; geliştiriciler bunu doğrulamadı.",
     "true_ergo_desc_2": "TrueErgo Delta, efektif ergonomi ile aşırı sallanmayı önlemek için gereken minimum ergonomi arasındaki farktır. Birimi kilogram değil, ergonomi puanıdır:",
     "ted_positive": "TED ≥ 0: Model, sınır dahil, aşırı sallanma öngörmez.",
     "ted_negative": "TED < 0: Model aşırı sallanma öngörür.",
@@ -439,7 +465,7 @@
     "explore_frontier": "Başka hiçbir build bir istatistikte daha iyi ve diğerlerinde en az onun kadar iyi değilse, build <pareto>Pareto sınırındadır</pareto>. {{optimize}} sekmesi ağırlıklarınıza en uygun build'i bulur. {{explore}} sekmesi iki istatistiğin sınırını bir silah için veya aynı grafikte birkaç silah için çizer.",
     "explore_limits": "{{optimize}} sekmesindeki limitler {{explore}} sekmesinde de geçerlidir ve orada kaldırabileceğiniz etiketler olarak görünür. Build'ini görmek için bir noktaya tıklayın veya oradan devam etmek için \"{{openIn}}\" düğmesini kullanın.",
     "recovery_title": "Hiçbir build uymadığında",
-    "recovery_desc": "Hiçbir build uymuyorsa {{optimize}} sekmesi her limiti tek başına gevşetir ve tek başına build veren tüm değişiklikleri listeler, örneğin daha yüksek bütçe veya tüccar seviyesi. Tek tıklama değişikliği uygular ve yeniden arar. {{gunsmith}} sekmesi görevin şartlarına hiç dokunmaz. Yalnızca alışverişinizi sınırlayan ayarları dener: Bit Pazarı, tüccar seviyeleri, takas ve oyuncu seviyesi.",
+    "recovery_desc": "Hiçbir build uymuyorsa {{optimize}} sekmesi her limiti tek başına gevşetir ve tek başına build veren tüm değişiklikleri listeler, örneğin daha yüksek bütçe veya tüccar seviyesi. Tek tıklama değişikliği uygular ve yeniden arar. {{gunsmith}} sekmesi görevin şartlarına hiç dokunmaz. Yalnızca alışverişinizi sınırlayan ayarları dener: Bit Pazarı, tüccar seviyeleri, takas ve oyuncu seviyesi. Zorunlu bir parça satın alınamıyorsa iki sekme de onu sizde var olarak işaretlemeyi önerebilir.",
     "gunsmith_desc": "Görevin şartlarını karşılayan en ucuz build'i bulur, çünkü görev daha iyi istatistikler için fazladan bir şey vermez. Tüccar, Bit Pazarı, takas ve oyuncu seviyesi ayarlarınıza uyar, ancak bütçenizi ve parça filtrelerinizi kullanmaz. Envanter boyutu gibi verisi olmayan şartlar, oyunda kontrol etmeniz için listelenir.",
     "glossary_engine_desc": "İki kesin çözücü. DP kısmi build'leri karşılaştırır ve farkın 0 olduğunu kanıtlar. MILP, DP'nin alamadığı istekleri üstlenir ve cevabını küçük bir tolerans içinde kanıtlar. Hızlı mod her zaman MILP ile çalışır ve yaklaşık bir sonuç verir.",
     "diagram": {
@@ -498,7 +524,7 @@
     "mods_title": "Parça seç",
     "mods_search_placeholder": "Parçaları ada göre ara",
     "mod_category": "Parça kategorisi",
-    "mods_hint": "Zorunlu için tıkla · yasaklamak için −",
+    "mods_hint": "Zorunlu için tıkla · yasaklamak için − · sizde varsa çanta",
     "mods_selected": "{{included}} zorunlu, {{excluded}} yasaklı",
     "mod_ban": "Bu parçayı yasakla",
     "mod_unban": "Yasağı kaldır",
@@ -510,7 +536,13 @@
     "mod_blocked": "Zorunlu kıldığınız bir parçayla uyumsuz",
     "mods_blocked_count": "{{count}} elendi",
     "mod_group_other": "Diğer",
-    "change_weapon": "Değiştir"
+    "change_weapon": "Değiştir",
+    "mod_own": "Bende var",
+    "mod_disown": "Bende yok",
+    "mod_unsold": "Şu an alınamaz",
+    "mod_unsold_tooltip": "Mevcut ayarlarınızla hiçbir tüccarda, takasta veya Bit Pazarı’nda satılmıyor. Sizde varsa veya bir silah ön ayarıyla geliyorsa yine de kullanabilirsiniz.",
+    "owned_count": "Sizde ×{{count}}",
+    "owned_hint": "Sizde olan parçalara tıklayın"
   },
   "reasons": {
     "approximateModelInfeasible": "Hızlı mod build bulamadı. Hassas'ı deneyin.",
@@ -563,6 +595,7 @@
     "min_mag_capacity": "Min. şarjör kapasitesini {{value}} değerine düşür",
     "min_mag_capacity_off": "Min. şarjör kapasitesini kapat",
     "prevent_overswing": "“Nişan Sapmasını Önle” ayarını kapat",
+    "loaded_round": "Mermileri ağırlığa katma",
     "include_items": "Kilitli parçaları temizle",
     "include_categories": "Zorunlu parça türlerini temizle",
     "exclude_items": "Yasaklı parçaları temizle",
@@ -571,7 +604,8 @@
     "trader_levels": "Tüccar seviyelerini yükselt: {{traders}}",
     "barter_available": "Takasa izin ver",
     "barter_exclude_dogtags": "Künye takaslarına izin ver",
-    "player_level": "Oyuncu seviyesini {{value}} yap"
+    "player_level": "Oyuncu seviyesini {{value}} yap",
+    "owned_items": "Bende zaten var: {{parts}}"
   },
   "summary": {
     "flea_on": "Bit Pazarı açık",
@@ -580,6 +614,7 @@
     "traders_off": "Kapalı tüccarlar: {{count}}",
     "locked": "{{count}} zorunlu",
     "banned": "{{count}} yasaklı",
-    "seconds": "{{count}} sn"
+    "seconds": "{{count}} sn",
+    "owned": "{{count}} sizde var"
   }
 }

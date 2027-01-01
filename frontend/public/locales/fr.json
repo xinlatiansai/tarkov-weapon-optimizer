@@ -23,7 +23,11 @@
     "fast": "Rapide",
     "auto": "Auto",
     "precise": "Précis",
-    "solver_precision_tooltip": "Auto : Précis, mais Rapide pour les plus grandes armes avec TrueErgo ou Empêcher l'inertie de visée activé (Explorer reste en Précis).\nRapide : vite calculé mais approximatif.\nPrécis : prouve le meilleur build, ou qu’il n’en existe aucun, s’il finit à temps."
+    "solver_precision_tooltip": "Auto : Précis, mais Rapide pour les plus grandes armes avec TrueErgo ou Empêcher l'inertie de visée activé (Explorer reste en Précis).\nRapide : vite calculé mais approximatif.\nPrécis : prouve le meilleur build, ou qu’il n’en existe aucun, s’il finit à temps.",
+    "required_unsold": "Pas achetable avec vos réglages : {{name}}",
+    "owned_parts": "Pièces que vous avez",
+    "owned_parts_hint": "Gratuites, même si vous ne pouvez pas les acheter. Verrouillez-en une pour la monter sur l’arme.",
+    "owned_copies": "Combien vous en avez"
   },
   "advanced": {
     "title": "Avancé",
@@ -49,7 +53,8 @@
     "required_categories": "Catégories requises",
     "ready_description": "Sélectionnez une tâche d'armurier pour générer une configuration",
     "cannot_buy": "Vous ne pouvez pas encore acheter les pièces pour cette tâche.",
-    "no_build": "Aucun build ne valide cette tâche avec vos réglages actuels de marché et de marchands."
+    "no_build": "Aucun build ne valide cette tâche avec vos réglages actuels de marché et de marchands.",
+    "owned_hint": "Ces pièces sont gratuites, même si vous ne pouvez pas les acheter."
   },
   "explore": {
     "tradeoff_strategy": "Stratégie de compromis",
@@ -148,6 +153,25 @@
     "prevent_overswing_tooltip": "Exige :\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nL’égalité ne compte pas comme inertie de visée.\nW est le poids en kg ; E est l’ergonomie ajustée par l’équipement, limitée à 0–100.\nCela n’impose pas de limite de poids de 7 kg.",
     "equip_ergo_penalty": "Pénalité d'équipement (b)",
     "equip_ergo_penalty_tooltip": "Modificateur d’ergonomie total de l’équipement : −20% signifie b = −0.20.\nL’ergonomie brute est limitée à 0–100, multipliée par (1+b), puis de nouveau limitée à 0–100.\nS’applique à l’objectif TrueErgo même si « Empêcher l'inertie de visée » est désactivé."
+  },
+  "ammo": {
+    "title": "Munitions",
+    "placeholder": "Choisir une cartouche",
+    "help": "Les cartouches ont un poids, et une arme plus lourde a plus vite de l’inertie de visée. Choisissez votre cartouche : les résultats montrent alors aussi l’arme entièrement chargée, avec un chargeur plein et la cartouche chambrée si l’arme en a une. Une cartouche n’ajoute que du poids : elle ne coûte rien et n’est pas dans la liste des pièces. Quand vous changez d’arme, votre dernier choix pour le calibre est repris s’il convient, sinon la cartouche actuelle si elle convient, sinon la plus lourde qui convient.",
+    "count": "Compter les cartouches dans le poids",
+    "count_help": "TrueErgo et « Empêcher l’inertie de visée » utilisent alors le poids de l’arme entièrement chargée : les chargeurs sont comparés avec leurs cartouches. Si l’arme utilise un chargeur, la configuration en a toujours un.",
+    "invite": "Choisissez une cartouche pour voir l’inertie de visée de l’arme chargée.",
+    "missing": "Aucune cartouche choisie pour {{caliber}} : les armes comptent toujours comme non chargées.",
+    "none": "Les données ne disent pas comment cette arme se charge : seul son poids non chargé peut être affiché.",
+    "unloaded_title": "Non chargée",
+    "loaded_title": "Entièrement chargée ({{rounds}} cartouches, {{round}})",
+    "loaded_title_one": "Entièrement chargée ({{rounds}} cartouche, {{round}})",
+    "result_invite": "Ces valeurs sont pour l’arme non chargée. Choisissez une cartouche sous « Munitions » dans les réglages pour les voir avec l’arme chargée.",
+    "no_magazine": "Cette configuration n’a pas de chargeur pour {{round}} : il n’y a pas de valeurs chargées.",
+    "switched": "Remplacée par {{round}}",
+    "left_out": "Hors comparaison : {{weapons}}. Les données ne disent pas comment l’arme se charge : aucun poids chargé à comparer.",
+    "all_left_out": "Rien à comparer : les données ne disent pas comment se charge {{weapons}}. Désactivez « Compter les cartouches dans le poids » pour comparer les armes non chargées.",
+    "none_for": "Pas de valeurs chargées pour {{weapons}} : les données ne disent pas comment l’arme se charge."
   },
   "results": {
     "optimization_status": "Statut d'optimisation",
@@ -248,6 +272,7 @@
     "table_items": "Objets",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
+    "chart_ted_loaded": "TED (arme chargée)",
     "chart_price": "Prix",
     "pvp": "PvP",
     "pvp_season": "PvP Saison",
@@ -365,6 +390,7 @@
     "ergo_desc": "Dans Escape from Tarkov, l’ergonomie brute détermine directement la durée de l’animation de visée (ADS) et le volume du son à la mise en joue.",
     "true_ergo_title": "TrueErgo Delta & inertie de visée (TED)",
     "true_ergo_desc_1": "TrueErgo utilise le poids de l’arme W en kg et l’ergonomie effective E. Le modèle ne prévoit l’inertie de visée que si cette inégalité stricte est vraie ; l’égalité est sûre :",
+    "true_ergo_rounds": "W est le poids de l’arme non chargée. Avec « Compter les cartouches dans le poids », W inclut aussi un chargeur plein et, si l’arme en a une, la cartouche chambrée. Que le jeu compte ainsi les cartouches vient de la communauté ; les développeurs ne l’ont pas confirmé.",
     "true_ergo_desc_2": "Le TrueErgo Delta est la différence entre l’ergonomie effective et l’ergonomie minimale nécessaire pour éviter l’inertie de visée. Son unité est le point d’ergonomie, pas le kilogramme :",
     "ted_positive": "TED ≥ 0 : le modèle ne prévoit pas d’inertie de visée, limite comprise.",
     "ted_negative": "TED < 0 : le modèle prévoit de l’inertie de visée.",
@@ -439,7 +465,7 @@
     "explore_frontier": "Un build est sur le <pareto>front de Pareto</pareto> quand aucun autre n’est meilleur sur une statistique et au moins aussi bon sur les autres. {{optimize}} trouve le build qui correspond le mieux à vos pondérations. {{explore}} trace le front de deux statistiques, pour une arme ou pour plusieurs sur le même graphique.",
     "explore_limits": "Les limites définies dans {{optimize}} s’appliquent aussi dans {{explore}}, où elles apparaissent comme des étiquettes que vous pouvez retirer. Cliquez sur un point pour voir son build, ou utilisez « {{openIn}} » pour continuer à partir de lui.",
     "recovery_title": "Quand aucun build ne convient",
-    "recovery_desc": "Si aucun build ne convient, {{optimize}} assouplit chaque limite séparément et liste tous les changements qui suffisent à eux seuls à donner un build, comme un budget ou un niveau de marchand plus élevé. Un clic applique le changement et relance la recherche. {{gunsmith}} ne touche jamais aux exigences de la tâche. Seul ce qui limite vos achats est essayé : marché aux puces, niveaux des marchands, trocs et niveau du joueur.",
+    "recovery_desc": "Si aucun build ne convient, {{optimize}} assouplit chaque limite séparément et liste tous les changements qui suffisent à eux seuls à donner un build, comme un budget ou un niveau de marchand plus élevé. Un clic applique le changement et relance la recherche. {{gunsmith}} ne touche jamais aux exigences de la tâche. Seul ce qui limite vos achats est essayé : marché aux puces, niveaux des marchands, trocs et niveau du joueur. Si une pièce exigée ne peut pas être achetée, les deux onglets peuvent aussi proposer de la marquer comme déjà possédée.",
     "gunsmith_desc": "Le build le moins cher qui respecte les exigences de la tâche, car elle ne donne rien de plus pour de meilleures statistiques. Vos réglages de marchands, de marché aux puces, de trocs et de niveau du joueur s’appliquent, mais pas votre budget ni vos filtres de pièces. Les exigences pour lesquelles l’optimiseur n’a pas de données, comme la taille dans l’inventaire, sont listées pour que vous les vérifiiez en jeu.",
     "glossary_engine_desc": "Les deux solveurs exacts. DP compare des builds partiels et prouve un écart de 0. MILP prend les demandes que DP ne peut pas traiter et prouve sa réponse à une petite tolérance près. Le mode Rapide utilise toujours MILP et donne un résultat approché.",
     "diagram": {
@@ -498,7 +524,7 @@
     "mods_title": "Choisir des pièces",
     "mods_search_placeholder": "Rechercher des pièces par nom",
     "mod_category": "Catégorie de pièce",
-    "mods_hint": "Clic pour exiger · − pour bannir",
+    "mods_hint": "Clic pour exiger · − pour bannir · sac si vous l’avez",
     "mods_selected": "{{included}} exigées, {{excluded}} bannies",
     "mod_ban": "Bannir cette pièce",
     "mod_unban": "Ne plus bannir",
@@ -510,7 +536,13 @@
     "mod_blocked": "Incompatible avec une pièce exigée",
     "mods_blocked_count": "{{count}} exclues",
     "mod_group_other": "Autres",
-    "change_weapon": "Changer"
+    "change_weapon": "Changer",
+    "mod_own": "Je l’ai",
+    "mod_disown": "Je ne l’ai pas",
+    "mod_unsold": "Pas achetable",
+    "mod_unsold_tooltip": "Avec vos réglages actuels, aucun marchand, troc ni marché aux puces ne la propose. Vous pouvez quand même l’utiliser si vous l’avez ou si un preset d’arme la contient.",
+    "owned_count": "Possédée ×{{count}}",
+    "owned_hint": "Cliquez sur les pièces que vous avez"
   },
   "reasons": {
     "approximateModelInfeasible": "Le mode Rapide n’a trouvé aucun build. Essayez le mode Précis.",
@@ -563,6 +595,7 @@
     "min_mag_capacity": "Baisser la capacité min. du chargeur à {{value}}",
     "min_mag_capacity_off": "Désactiver la capacité min. du chargeur",
     "prevent_overswing": "Désactiver « Empêcher l’inertie de visée »",
+    "loaded_round": "Ne pas compter les cartouches dans le poids",
     "include_items": "Retirer les pièces verrouillées",
     "include_categories": "Retirer les types de pièces exigés",
     "exclude_items": "Retirer les pièces bannies",
@@ -571,7 +604,8 @@
     "trader_levels": "Augmenter les marchands : {{traders}}",
     "barter_available": "Autoriser les trocs",
     "barter_exclude_dogtags": "Autoriser les trocs de plaques",
-    "player_level": "Augmenter le niveau du joueur à {{value}}"
+    "player_level": "Augmenter le niveau du joueur à {{value}}",
+    "owned_items": "J’ai déjà : {{parts}}"
   },
   "summary": {
     "flea_on": "Puces : oui",
@@ -580,6 +614,7 @@
     "traders_off": "Marchands désactivés : {{count}}",
     "locked": "Exigées : {{count}}",
     "banned": "Bannies : {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "Possédées : {{count}}"
   }
 }

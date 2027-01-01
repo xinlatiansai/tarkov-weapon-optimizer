@@ -30,6 +30,7 @@
 
 import type { ExploreRequest, ExploreResponse, MOAFloorRequest, MOAFloorResponse, OptimizeRequest, OptimizeResponse } from '../api/client.ts';
 import { buildCompatibilityMap } from './compatibilityMap.ts';
+import { leastCapacity, loadGun, roundsFor } from './loadedGun.ts';
 import { clearLoadedState, ensureDataLoaded, loadGunsmithTasks } from './dataService.ts';
 import type { GunsmithTaskList, LoadedState } from './dataService.ts';
 import { diagnoseInfeasible } from './diagnoseInfeasible.ts';
@@ -66,6 +67,11 @@ import type { WorkerInMessage, WorkerOutMessage, WorkerRequestMessage } from './
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type RawItem = Record<string, any>;
 
+type GunData = Pick<SolveParams, 'itemLookup' | 'compatibilityMap'>;
+
+/** Each entry holds a copy of the lookup, so only the most recently used ones are kept. */
+const MAX_LOADED_GUNS = 4;
+
 /** The loaded data of one language and game mode, with every cache derived from it. Replaced as a whole when the loaded state is. */
 interface LoadedData {
   /** The state this was derived from: a different state object means a reload or a replacement, and discards everything below. */
@@ -74,6 +80,7 @@ interface LoadedData {
   mods: RawItem[];
   itemLookup: ItemLookup;
   compatMaps: Record<string, CompatibilityMap>;
+  loadedGuns: Map<string, GunData>;
   endpoints: EndpointCache;
 }
 
@@ -174,6 +181,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
       mods: state.mods,
       itemLookup: state.itemLookup,
       compatMaps: {},
+      loadedGuns: new Map(),
       endpoints: new EndpointCache(),
     };
     dataCache.set(key, loaded);
@@ -185,6 +193,20 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
     return data.compatMaps[weaponId];
   }
 
+  function gunDataOf(data: LoadedData, req: Pick<OptimizeRequest, 'weapon_id' | 'loaded_round'>): GunData {
+    const { weapon_id: weaponId, loaded_round: roundId } = req;
+    if (roundId == null) return { itemLookup: data.itemLookup, compatibilityMap: getCompatMap(data, weaponId) };
+    const key = `${weaponId}|${roundId}`;
+    let gun = data.loadedGuns.get(key);
+    if (gun === undefined) {
+      const itemLookup = loadGun(data.itemLookup, weaponId, roundId);
+      gun = { itemLookup, compatibilityMap: buildCompatibilityMap(weaponId, itemLookup) };
+    }
+    data.loadedGuns.delete(key);
+    data.loadedGuns.set(key, gun);
+    if (data.loadedGuns.size > MAX_LOADED_GUNS) data.loadedGuns.delete(data.loadedGuns.keys().next().value!);
+    return gun;
+  }
 
   /** The guard of one request: the client-stamped epoch deadline (or one derived from the arrival time), this request cancel flag, this clock. */
   function guardOf(message: WorkerRequestMessage, entry: Entry, defaultLimitMs: number, requestedLimit: unknown): RuntimeGuard {
@@ -208,10 +230,12 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
     req: OptimizeRequest | MOAFloorRequest, data: LoadedData, owned: readonly string[], guard: RuntimeGuard,
     precisionRequest: PrecisionRequest, usePrecise: boolean,
   ): SolveParams {
+    const gun = gunDataOf(data, req);
+    const least = leastCapacity(gun);
     return {
       ...domainOf(req),
-      itemLookup: data.itemLookup,
-      compatibilityMap: getCompatMap(data, req.weapon_id),
+      ...gun,
+      ...(least === 0 ? {} : { minMagCapacity: Math.max(least, req.min_mag_capacity ?? 0) }),
       ownedItems: owned,
       precisionRequest,
       preciseMode: usePrecise,
@@ -363,7 +387,8 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
       // Precise may repeat a part, so a build that repeats one is an answer for it.
       allowRepeatedParts: ranPrecise || req.allow_repeated_parts === true,
     };
-    post('result', id, await diagnoseInfeasible(params, guard, { limits: payload.limits, publishSnapshot: snapshot => post('snapshot', id, snapshot) }));
+    const emptyGun = { ...gunDataOf(data, { weapon_id: req.weapon_id }), minMagCapacity: req.min_mag_capacity ?? null };
+    post('result', id, await diagnoseInfeasible(params, guard, { limits: payload.limits, emptyGun, publishSnapshot: snapshot => post('snapshot', id, snapshot) }));
   }
 
   async function runMetadata(message: WorkerRequestMessage): Promise<void> {
@@ -400,11 +425,13 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
             name: gun.name,
             image,
             icon: defaultPreset.iconLink ?? gun.iconLink ?? image,
+            cutout: defaultPreset.baseImageLink ?? gun.baseImageLink ?? undefined,
             // tarkov.dev spells two classes "L M G" and "S A W", in every language.
             category: (gun.bsgCategory?.name ?? 'Unknown').replace(/\b(\w) (?=\w\b)/g, '$1'),
             caliber: (props.caliber ?? '').replace('Caliber', '').trim(),
             fire_modes: fireModesOf(props.fireModes),
             base_moa: (props.centerOfImpact ?? 0) * MOA_K,
+            rounds: roundsFor(data.itemLookup, gun.id),
           };
         }).sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name));
         post('result', id, { guns: gunList });
@@ -430,11 +457,14 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
               handbook_categories: Array.isArray(st.handbook_categories) ? st.handbook_categories : [],
               category_child_ids: Array.isArray(st.category_child_ids) ? st.category_child_ids : [],
               icon: (itemData.iconLink ?? itemData.imageLink) as string | undefined,
+              cutout: (itemData.baseImageLink ?? undefined) as string | undefined,
               capacity: st.capacity ?? 0,
               zoom_min: st.zoom_min,
               zoom_max: st.zoom_max,
               accuracy_modifier: st.accuracy_modifier ?? 0,
               base_moa: (st.center_of_impact ?? 0) * MOA_K,
+              offers: st.offers,
+              min_level_flea: st.min_level_flea,
             };
           })
           .filter(Boolean)
@@ -618,5 +648,5 @@ async function driveExplore({ baseParams, request: { ignore, steps }, guard, opt
  * the validated stash; a typed native failure publishes the retained floor state through `publishSnapshot` and is rethrown as the same error.
  */
 function driveMoaFloor(input: FloorRunInput, floorDeps: WorkerDeps['floorDeps']): Promise<MOAFloorResponse> {
-  return searchMoaFloor(input.baseParams, input.guard, { ...floorDeps, publishSnapshot: snapshot => input.publishSnapshot(snapshot) });
+  return searchMoaFloor({ ...input.baseParams, asked: domainOf(input.request) }, input.guard, { ...floorDeps, publishSnapshot: snapshot => input.publishSnapshot(snapshot) });
 }
